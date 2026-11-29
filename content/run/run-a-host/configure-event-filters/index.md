@@ -1,10 +1,10 @@
 +++
 aliases = ["/run/run-a-host/deployment-examples/event-filter-allowlist/"]
 title = "Configure event filters (single-chain)"
-description = "Configure event filtering on a single-chain Host, using Ethereum mainnet USDT transfers as an example."
+description = "Configure event filtering on a single-chain Host, using Ethereum mainnet all USDT logs as an example."
 +++
 
-A Shinzo Host receives primitive blockchain data from Generator clients and writes it to a local DefraDB instance. Event filtering controls which incoming documents it stores. This guide uses an Ethereum-only Host to filter for USDT transfer logs on Ethereum mainnet.
+A Shinzo Host receives primitive blockchain data from Generator clients and writes it to a local DefraDB instance. Event filtering controls which incoming documents it stores. This guide uses an Ethereum-only Host to keep all USDT logs on Ethereum mainnet.
 
 {% <admonition type="warning"> %}
 **Event filtering requires a single-chain Host.** The Host will not start if `shinzo.event_filter.enabled` is `true` while it serves multiple chains. Before adding another chain, disable event filtering or run a separate single-chain Host for the filtered workload.
@@ -64,7 +64,7 @@ shinzo:
     mode: "allowlist"
 
     groups:
-      - name: "usdt-transfers"
+      - name: "usdt-logs"
         enabled: true
 
         contracts:
@@ -72,17 +72,16 @@ shinzo:
             address: "0xdAC17F958D2ee523a2206206994597C13D831ec7"
             types: ["log"]
 
-        topics:
-          - name: "Transfer"
-            topic0: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ```
+
+The contract-only group keeps every USDT log, including Transfers and Approvals. Contract and topic rules within a group are combined with OR: a match against either accepts the log. Adding a Transfer topic would also accept matching logs from every other contract. The Host cannot restrict storage to only USDT Transfers with these rules.
 
 #### How event filtering works
 
 - `mode: "allowlist"`: stores matching events, with the block and signature exceptions above. Use `"blocklist"` to exclude matching events instead.
 - `contracts.address`: the on-chain address of the contract you want to watch.
 - `contracts.types: ["log"]`: EVM event logs. This is where token transfers live.
-- `topics.topic0`: the keccak256 hash of the event signature. For `Transfer(address,address,uint256)` this is always `0xddf252ad...`. This is what distinguishes a Transfer log from any other log emitted by the same contract.
+- `topics.topic0`: the keccak256 hash of the event signature. For `Transfer(address,address,uint256)` this is always `0xddf252ad...`. A topic filter matches logs from any contract on the chain; it does not narrow a contract rule in the same group.
 
 #### Tracking different tokens
 
@@ -90,28 +89,28 @@ shinzo:
 - To track multiple tokens on the same chain, add another group under `shinzo.event_filter.groups`. This does not enable filtering across multiple chains.
 
 ```yaml
-  - name: "usdc-transfers"
+  - name: "usdc-logs"
     enabled: true
     contracts:
       - name: "USDC"
         address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
         types: ["log"]
-    topics:
-      - name: "Transfer"
-        topic0: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ```
 
 The `topic0` for ERC-20 Transfer is the same across all tokens, derived from the event signature rather than the contract.
 
 #### Filtering by sender and receiver
 
-Within a group's `topics` entry, use `topic1` and `topic2` to filter by sender or receiver. Indexed event parameters are exposed as topics. For ERC-20 Transfer: `topic1` is the sender, `topic2` is the receiver. Addresses must be zero-padded to 32 bytes:
+For a separate topic-only filter, use `topic1` and `topic2` to filter by sender or receiver across all contracts. Replace the contract groups with this group if you want only topic matches; adding it alongside contract rules does not narrow the logs those rules accept. Indexed event parameters are exposed as topics. For ERC-20 Transfer: `topic1` is the sender, `topic2` is the receiver. Addresses must be zero-padded to 32 bytes:
 
 ```yaml
-topics:
-  - name: "Transfer"
-    topic0: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
-    topic1: "0x000000000000000000000000<sender-address-without-0x>"
+groups:
+  - name: "transfers-by-sender"
+    enabled: true
+    topics:
+      - name: "Transfer"
+        topic0: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+        topic1: "0x000000000000000000000000<sender-address-without-0x>"
 ```
 
 #### Computing `topic0` for a custom event
@@ -128,7 +127,7 @@ Or use an [online keccak256 tool](https://emn178.github.io/online-tools/keccak_2
 
 ### Using blocklist mode
 
-To store incoming events except those matching your enabled groups, change `shinzo.event_filter.mode` from `allowlist` to `blocklist`. Keep the same groups: the USDT and USDC examples above will then exclude matching transfer logs instead of selecting them. Block and signature exceptions still apply.
+To store incoming events except those matching your enabled groups, change `shinzo.event_filter.mode` from `allowlist` to `blocklist`. Keep the same groups: the USDT and USDC examples above will then exclude all logs from those contracts instead of selecting them. Block and signature exceptions still apply.
 
 ### Optional block range gate
 
@@ -230,6 +229,8 @@ curl -s -X POST http://localhost:9181/api/v0/graphql \
   -d '{"query": "{ Ethereum__Mainnet__Log(filter: {address: {_eq: \"0xdAC17F958D2ee523a2206206994597C13D831ec7\"}}, limit: 10) { _docID address topics blockNumber data } }"}' \
   | jq
 ```
+
+The contract-only example returns Approvals and other USDT events as well as Transfers. Filtering query results does not change which logs the Host stores.
 
 The `topics` array maps directly to `topic0`-`topic3`. For a Transfer event: `topics[0]` is the event signature, `topics[1]` is the sender, `topics[2]` is the receiver. The transfer amount is ABI-encoded in the `data` field and must be decoded in your application.
 

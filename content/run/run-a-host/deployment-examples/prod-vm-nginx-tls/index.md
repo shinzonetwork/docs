@@ -38,7 +38,7 @@ nginx terminates incoming HTTPS traffic and proxies GraphQL and metrics requests
 
 ## Config file
 
-This config is drawn from `host-prod-setup.sh` in the `shinzo-host-client` repo. It sets the DefraDB URL, keyring secret, P2P bootstrap peers, and the ShinzoHub endpoint. The event filter is disabled and accepts all documents:
+This config is drawn from `host-prod-setup.sh` in the `shinzo-host-client` repo. It sets the DefraDB URL, keyring secret, P2P bootstrap peers, and the ShinzoHub endpoint. The event filter is disabled and accepts all documents. If you enable its example groups on a single-chain Host, contract and topic rules match independently (OR): the stablecoin group accepts all logs from its listed contracts plus Transfer logs from any contract. For contract-only filtering, follow [Configure event filters](/run/run-a-host/configure-event-filters/):
 
 ```yaml
 defradb:

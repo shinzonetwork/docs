@@ -181,7 +181,7 @@ make build
 
 The binary lands at `./bin/host`.
 
-To include the GraphQL Playground UI (served on `9182`):
+To include the GraphQL Playground UI (API port plus one, `9182` with the default API port):
 
 ```shell
 make deps-playground
@@ -222,7 +222,7 @@ Edit `config/config.yaml` using the `chains:` example and startup compatibility 
 
 | Tag | Effect |
 | --- | --- |
-| `hostplayground` | Embeds the GraphQL Playground UI (served on port `9182`) |
+| `hostplayground` | Embeds the GraphQL Playground UI (API port plus one; `9182` by default) |
 
 Ports, verification, and registration are the same as the Docker path above.
 

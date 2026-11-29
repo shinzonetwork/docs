@@ -50,30 +50,7 @@ The included `config.yaml` works for most local development. You typically only 
 
 ### Running a Generator client and a Host client on the same machine
 
-If you are running your own Generator client, you can connect your Host client to this Generator client by configuring `p2p.bootstrap_peers`. To get the required Peer ID, query the registration endpoint:
-
-```shell
-curl http://localhost:8080/registration
-```
-
-From this information, assemble your peer connection info: `/ip4/<your-ip-here>/tcp/9171/p2p/<your-PeerID-here>`. Now replace the default peer in `p2p.bootstrap_peers` with your Generator client's peer.
-
-If you are running a Generator client and a Host client on the same machine, apply the following changes to the [Host client's `config.yaml`](https://github.com/shinzonetwork/shinzo-host-client/blob/main/config/config.yaml) to avoid port collisions.
-
-The Generator client is likely already using port `9181`, so update the `defradb.url` field:
-
-```yaml
-url: "localhost:9182"
-```
-
-Also update the [P2P settings](https://github.com/shinzonetwork/shinzo-host-client/blob/main/config/config.yaml#L4) to use localhost and a different port so the Host doesn't clash with the Generator client:
-
-
-```yaml
-bootstrap_peers:
-  - '/ip4/127.0.0.1/tcp/9171/p2p/<PeerID>'
-listen_addr: "/ip4/0.0.0.0/tcp/9172"
-```
+Follow [Generator and Host on one machine](/run/run-a-host/deployment-examples/generator-and-host/) to configure the chain connection and separate API, P2P and health ports. The Playground uses the API port plus one when included in the build; reserve that port too.
 
 ### Build and run
 

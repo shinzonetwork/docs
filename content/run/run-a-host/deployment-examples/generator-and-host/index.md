@@ -7,7 +7,7 @@ Use this example when you already run a Generator and want a Host on the same ma
 
 ## Separate the listening ports
 
-Each process needs distinct ports. Check the Generator's configuration before choosing Host ports. This example assumes the Generator uses P2P port `9171`, API port `9181`, and health port `8080`; reserve `9191`, `9192`, and `8090` for the Host. If you enable the Host Playground, also ensure its port `9182` is free.
+Each process needs distinct ports. Check the Generator's configuration before choosing Host ports. This example assumes the Generator uses P2P port `9171`, API port `9181`, and health port `8080`; reserve API port `9191`, P2P port `9172` and health port `8090` for the Host. When included in the build, the Playground uses the API port plus one, so reserve `9192` as well. The Docker image and `make build-playground` include the Playground.
 
 Merge these values into the Host's existing `config/config.yaml`:
 
@@ -16,7 +16,7 @@ defradb:
   url: "localhost:9191"
   p2p:
     enabled: true
-    listen_addr: "/ip4/0.0.0.0/tcp/9192"
+    listen_addr: "/ip4/0.0.0.0/tcp/9172"
 host:
   health_server_port: 8090
 chains:
