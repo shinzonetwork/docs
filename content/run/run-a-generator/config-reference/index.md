@@ -83,7 +83,7 @@ Controls how the Generator fetches and processes blocks.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
-| `start_height` | int | 0 | no | `INDEXER_START_HEIGHT` | Block number to start reading from on first run with no existing data. 0 means start at the chain tip minus `start_buffer`. Ignored when existing data is present: the Generator resumes from its highest stored block. Must be 0 or higher. |
+| `start_height` | int | 0 | no | `INDEXER_START_HEIGHT` | Block number to start reading from on first run with no existing data. In block mode, 0 means start at the chain tip minus `start_buffer`. Ignored when existing data is present: the Generator resumes from its highest stored block. Must be 0 or higher in block mode. Tokens mode requires an explicit height greater than zero; see [tokens mode and retention](#tokens-mode-and-retention). |
 | `concurrent_blocks` | int | 8 | no | `INDEXER_CONCURRENT_BLOCKS` | Number of blocks to process concurrently. Shipped `config.yaml` sets 1. |
 | `receipt_workers` | int | 16 | no | `INDEXER_RECEIPT_WORKERS` | Concurrent receipt fetchers per block. Shipped `config.yaml` sets 8. |
 | `max_docs_per_txn` | int | 1000 | no | `INDEXER_MAX_DOCS_PER_TXN` | Document threshold for single-transaction block creation. Shipped `config.yaml` sets 100. |
@@ -104,7 +104,7 @@ Removes old data to keep storage bounded. Defaults are applied by `SetDefaults` 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
 | `enabled` | bool | false | no | `PRUNER_ENABLED` | Enable automatic pruning. Shipped `config.yaml` sets true. |
-| `max_blocks` | int64 | 10000 | no | `PRUNER_MAX_BLOCKS` | Number of blocks to retain. Shipped `config.yaml` sets 1000. |
+| `max_blocks` | int64 | 10000 | no | `PRUNER_MAX_BLOCKS` | Number of blocks to retain. Shipped `config.yaml` sets 1000. In tokens mode, must be at least twice `indexer.concurrent_blocks`; do not lower it across a restart. |
 | `docs_per_block` | int | 1000 | no | (none) | Average docs per block, used with `max_blocks` to compute the max document count. Approximately 1057 on a typical EVM mainnet (varies by chain). |
 | `prune_threshold` | int64 | 0 | no | `PRUNER_PRUNE_THRESHOLD` | Deprecated. Kept for backward compatibility but unused by the pruner. Shipped `config.yaml` sets 1. |
 | `interval_seconds` | int | 60 | no | `PRUNER_INTERVAL_SECONDS` | How often in seconds to check and prune. Shipped `config.yaml` sets 30. |
@@ -117,11 +117,13 @@ The shipped configuration enables pruning and keeps about **1,000 block heights*
 
 A stalled pruner leaves old blocks in the store while indexing adds new ones. On releases that load all document IDs in the excess range during startup cleanup, a large backlog can exhaust memory before deletion finishes. Normal pruning must wait for that cleanup to succeed, so repeated restarts can encounter an increasingly large backlog and require more memory. Lowering `max_blocks` does not resolve this failure: it increases the range awaiting deletion. If startup cleanup repeatedly fails, follow the [reset runbook](#reset-a-store-after-a-pruning-backlog).
 
-Keep `max_blocks` at 1,000 unless you need a longer local history, and set [GOMEMLIMIT](#gomemlimit) below the container memory limit. `defradb.p2p.resource_memory_mib` caps libp2p's memory budget; it does not reserve that amount or cap the pruner's heap.
+Keep the shipped `max_blocks: 1000` unless you need a longer local history or a larger window to meet the [tokens-mode concurrency requirement](#tokens-mode-and-retention), and set [GOMEMLIMIT](#gomemlimit) below the container memory limit. `defradb.p2p.resource_memory_mib` caps libp2p's memory budget; it does not reserve that amount or cap the pruner's heap.
 
-### Token mode and retention
+### Tokens mode and retention
 
-For a token-mode deployment with snapshots disabled (`snapshot.enabled: false`), `max_blocks` still controls the local database retention window when pruning is enabled. Older blocks are deleted without creating snapshot copies, so this Generator cannot supply that pruned history through snapshots. Disabling snapshots does not disable pruning or prevent a pruning backlog. Schema token authentication (`SCHEMA_AUTH_MODE=token`) controls access to the schema endpoints; it does not itself disable snapshots. Configure `snapshot.enabled` separately.
+A tokens-mode Generator requires `snapshot.enabled: false` and refuses to start with snapshots enabled. When pruning is enabled, `pruner.max_blocks` controls the local retention window; older data is deleted without snapshot copies. Disabling snapshots does not disable pruning or prevent a pruning backlog.
+
+Set `pruner.max_blocks` to at least twice `indexer.concurrent_blocks`. Do not lower `max_blocks` across a restart: doing so can make the Generator resume past a height it never stored. Tokens mode also requires an explicit `indexer.start_height` greater than zero. Choose a recent height for a fresh start; a height far below the chain tip requires an archive node because token supply captures use `eth_getProof`.
 
 ### Troubleshooting stalled pruning
 
@@ -131,13 +133,13 @@ Before resetting the store, save startup log lines containing `pruneBlockRange`,
 
 ### Reset a store after a pruning backlog
 
-Resetting the store deletes local indexed data and snapshots and starts indexing near the chain tip. Preserve the identity keys and their existing encryption secret before deleting anything.
+Resetting the store deletes local indexed data and snapshots. The restart height depends on whether the Generator runs in block mode or tokens mode. Preserve the identity keys and their existing encryption secret before deleting anything.
 
 1. Copy `/app/keys` out of the container to a safe backup location outside `/app/.defra`. Also back up `/app/.defra/keys` and `/app/.defra/defra_identity.key` if they exist, recording their original paths. Keep the existing `DEFRADB_KEYRING_SECRET` and record the node identity and Peer ID so you can compare them after recovery. Verify the backups before continuing.
 1. Stop the Generator. Delete everything inside its `/app/.defra` data directory, including snapshots. If the directory is a bind mount or Docker volume, clear the corresponding mounted data, not an unrelated host directory. Do not delete the key backups.
 1. Restore the backed-up `/app/keys` contents to `/app/keys` and any identity files backed up from `/app/.defra` to their original paths before starting the Generator. Persist `/app/keys` with a Docker volume or bind mount; the production Compose example uses `~/shinzo-data/keys:/app/keys`. **The image does not declare `/app/keys` as a volume**, so unmounted keys are lost when the container is recreated.
-1. Restart with the **same `DEFRADB_KEYRING_SECRET`**, `indexer.start_height: 0` (or `INDEXER_START_HEIGHT=0`), `pruner.enabled: true`, and `pruner.max_blocks: 1000`. With the old data removed, `start_height: 0` starts near the chain tip, offset by `start_buffer`, rather than replaying the full chain.
-1. Verify that the node identity and Peer ID match the values recorded before the reset, indexing resumes, and pruning completes periodically after the store passes 1,000 blocks. Restoring the original keys and using the same secret preserves the node identity and Peer ID. If memory still climbs, collect `gctrace` output for further investigation.
+1. Restart with the **same `DEFRADB_KEYRING_SECRET`** and pruning enabled. In block mode, use `indexer.start_height: 0` (or `INDEXER_START_HEIGHT=0`) and `pruner.max_blocks: 1000`; with the old data removed, indexing starts near the chain tip, offset by `start_buffer`. In tokens mode, use an **explicit recent height greater than zero**, set `snapshot.enabled: false`, and keep `pruner.max_blocks` at least twice `indexer.concurrent_blocks`. Tokens mode refuses `start_height: 0`. Starting far below the tip requires an archive node for `eth_getProof`.
+1. Verify that the node identity and Peer ID match the values recorded before the reset, indexing resumes, and pruning completes periodically after the store passes the configured retention window. Restoring the original keys and using the same secret preserves the node identity and Peer ID. If memory still climbs, collect `gctrace` output for further investigation.
 
 ## snapshot
 
@@ -145,7 +147,7 @@ Bundles multiple blocks into a single signed file for faster initial sync. Defau
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
-| `enabled` | bool | false | no | `SNAPSHOT_ENABLED` | Enable automatic snapshots before pruning. Shipped `config.yaml` sets true. |
+| `enabled` | bool | false | no | `SNAPSHOT_ENABLED` | Enable automatic snapshots before pruning. Shipped `config.yaml` sets true. Tokens mode requires false and refuses to start if enabled. |
 | `dir` | string | `./snapshots` | no | `SNAPSHOT_DIR` | Directory to store snapshot files. Shipped `config.yaml` sets `./.defra/snapshots`. |
 | `blocks_per_file` | int64 | 1000 | no | `SNAPSHOT_BLOCKS_PER_FILE` | Blocks per snapshot file. Shipped `config.yaml` sets 100. |
 | `interval_seconds` | int | 60 | no | `SNAPSHOT_INTERVAL_SECONDS` | How often in seconds to check and create snapshots. Shipped `config.yaml` sets 30. |
