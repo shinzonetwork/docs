@@ -1,7 +1,8 @@
 +++
-render = false
+path = "run/operations/troubleshooting"
 title = "Troubleshooting"
 description = "Common errors, troubleshooting steps, and frequently asked questions for Generator clients, Host clients, and Viewkit."
+template = "page.html"
 +++
 
 ## Generator client
