@@ -232,6 +232,7 @@ section = "run"
 label = "Operations"
 pages = [
   "run/chains/ethereum/operations/add-testnet-to-wallet.md",
+  "run/chains/ethereum/operations/key-and-identity-management.md",
   "run/chains/ethereum/operations/troubleshooting.md"
 ]
 
