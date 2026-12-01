@@ -1,4 +1,5 @@
 +++
+render = false
 title = "Key & identity management"
 description = "Where the node identity keys live, and how to back them up and recover them."
 +++
