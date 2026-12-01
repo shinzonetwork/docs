@@ -125,6 +125,7 @@ services:
       - SCHEMA_AUTH_MODE=none
     volumes:
       - defradb:/app/.defra
+      - keys:/app/keys
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
@@ -137,6 +138,7 @@ services:
         max-file: "3"
 volumes:
   defradb:
+  keys:
 EOF
 
     info "Created $DIR/docker-compose.yml and $DIR/.env (unique secret generated)"
