@@ -303,7 +303,7 @@ Once your Generator client is running, register it with the Shinzo Network. See 
 
 ## Verify retention and pruning
 
-After any install method, check the logs once the Generator has indexed more than its retention window. The shipped configuration enables pruning and retains about **1,000 block heights** (`pruner.max_blocks: 1000`). Raising this value keeps more history and increases disk use and in-memory prune bookkeeping; lowering it reduces steady-state requirements but adds cleanup work for existing data. In tokens mode, also meet the concurrency requirement below and do not lower retention across a restart. Set `GOMEMLIMIT` below the container or service memory limit. See [retention and memory guidance](../config-reference/#block-retention-memory-and-disk).
+After any install method, check the logs once the Generator has indexed more than its retention window. The shipped configuration enables pruning and retains about **1,000 block heights** (`pruner.max_blocks: 1000`). Raising this value keeps more history and increases disk use and in-memory prune bookkeeping; lowering it reduces steady-state requirements but adds cleanup work for existing data. <!-- Follow-on release: restore when tokens mode ships. In tokens mode, also meet the concurrency requirement below and do not lower retention across a restart. --> Set `GOMEMLIMIT` below the container or service memory limit. See [retention and memory guidance](../config-reference/#block-retention-memory-and-disk).
 
 Look for messages like these (the counts vary):
 
@@ -314,7 +314,7 @@ Prune complete: removed 36143 docs for 32 blocks
 
 The shipped prune check interval is about 30 seconds, but a cycle can take longer. Repeated completed cycles with the queue staying near 1,000 blocks indicate healthy pruning. If pruning messages stop while indexing continues above the retention window, see [Pruning stalls or the Generator is OOM-killed](#pruning-stalls-or-the-generator-is-oom-killed).
 
-Tokens-mode Generators require snapshots to be disabled (`snapshot.enabled: false`) and an explicit start height greater than zero. Set `pruner.max_blocks` to at least twice `indexer.concurrent_blocks`, and do not lower it across a restart: the Generator can resume past a height it never stored. Pruned data has no snapshot copies. See [tokens mode and retention](../config-reference/#tokens-mode-and-retention), including when an archive node is required.
+<!-- Follow-on release: restore when tokens mode ships. Tokens-mode Generators require snapshots to be disabled (`snapshot.enabled: false`) and an explicit start height greater than zero. Set `pruner.max_blocks` to at least twice `indexer.concurrent_blocks`, and do not lower it across a restart: the Generator can resume past a height it never stored. Pruned data has no snapshot copies. See [tokens mode and retention](../config-reference/#tokens-mode-and-retention), including when an archive node is required. -->
 
 ## Do you need an API key?
 
@@ -352,7 +352,7 @@ Publishing `8080` exposes everything on it, not just `/health`. If you want to l
 
 A stalled pruner leaves a growing backlog of old blocks. If startup cleanup loads all document IDs in that backlog into memory, it can exhaust memory before deleting them. Repeated restarts do not clear the backlog and can require more memory as indexing adds blocks. See [how retention affects memory](../config-reference/#block-retention-memory-and-disk).
 
-Save the startup logs containing `pruneBlockRange`, `Startup cleanup`, `Purging`, or `Restored`, along with the node's image version history. Follow the [reset runbook](../config-reference/#reset-a-store-after-a-pruning-backlog) to back up the identity keys, stop the Generator, clear `/app/.defra` including snapshots, restore the keys, and restart with the same `DEFRADB_KEYRING_SECRET`. Use `indexer.start_height: 0` for block mode; tokens mode requires an explicit recent height greater than zero and snapshots disabled. Starting tokens mode far below the chain tip requires an archive node for `eth_getProof`. The runbook preserves the node identity and Peer ID while discarding local indexed history. Verify the backups before deleting data.
+Save the startup logs containing `pruneBlockRange`, `Startup cleanup`, `Purging`, or `Restored`, along with the node's image version history. Follow the [reset runbook](../config-reference/#reset-a-store-after-a-pruning-backlog) to back up the identity keys, stop the Generator, clear `/app/.defra` including snapshots, restore the keys, and restart with the same `DEFRADB_KEYRING_SECRET`. Use `indexer.start_height: 0` for block mode. <!-- Follow-on release: restore when tokens mode ships. ; tokens mode requires an explicit recent height greater than zero and snapshots disabled. Starting tokens mode far below the chain tip requires an archive node for `eth_getProof`. --> The runbook preserves the node identity and Peer ID while discarding local indexed history. Verify the backups before deleting data.
 
 ### Permission denied on `.defra/keys`
 
