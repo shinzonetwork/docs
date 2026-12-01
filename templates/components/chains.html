@@ -67,6 +67,14 @@
           <a class="{% if current == target %}is-active{% endif %}" href="{{ target }}"{% if current == target %} aria-current="page"{% endif %}>{{ operation.title }}</a>
         {% endfor %}
       </div></div>
+      {% if chain.reference_steps %}
+      <div class="chain-menu__group"><h2>Reference</h2><div class="chain-menu__links">
+        {% for item in chain.reference_steps %}
+          {% set target = base ~ item.slug ~ "/" %}
+          <a class="{% if current == target %}is-active{% endif %}" href="{{ target }}"{% if current == target %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        {% endfor %}
+      </div></div>
+      {% endif %}
     {% endif %}
     {% endif %}
   {% endfor %}

@@ -5,7 +5,7 @@ title = "Register"
 description = "How to register your Generator on the Shinzo Network"
 +++
 
-To participate in the Shinzo Network, your BSC Generator must be registered on ShinzoHub. Registration associates your Generator’s node identity with its operator and records the connection details required for network participation.
+To participate in the Shinzo Network, your BSC Generator must be registered on ShinzoHub. BSC-specific eligibility and proof requirements are still being confirmed. You can install and verify the Generator before registration; check with the Shinzo team that BSC registration is available to your operator account before proceeding.
 
 ## Register Your Generator
 
@@ -44,7 +44,7 @@ Select **Register as Generator** to begin registration.
 
 **Step 4: Complete the validator assertion**
 
-Select **BSC Mainnet** as the source chain and provide the BSC validator information requested by the Registry.
+If BSC Mainnet is offered for your operator account, select it as the source chain and provide the BSC validator information requested by the Registry. If it is not offered, stop here and request the current eligibility process from the Shinzo team.
 
 The assertion associates the Generator operator with a validator identity. On the current testnet, assertions use an administrative approval flow; automated on-chain validator verification is not yet active. Follow the fields and prompts displayed in the Registry, then select **Sign & Submit**.
 
@@ -68,7 +68,7 @@ If the Generator appears offline, verify that it is running and that the public 
 
 Your Generator's DefraDB identity key identifies the node on the Shinzo network. Back up the identity and preserve its associated data and keyring configuration before replacing or migrating the deployment.
 
-- Back up the identity key from the Generator's persistent DefraDB data directory. The BSC configuration uses `.defra-bsc/` for storage.
+- Back up the identity key from the persistent `keys/` directory and the BSC database from `.defra-bsc/`.
 - Restore the key to its original location and preserve the required file ownership and permissions.
 - Keep `DEFRADB_KEYRING_SECRET` unchanged across restarts, upgrades, and restores.
 

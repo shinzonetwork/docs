@@ -201,16 +201,16 @@
 /run/run-a-host/config-reference/ /run/ethereum/host/config-reference/ 301
 /run/run-a-host/configure-event-filters /run/ethereum/host/configure-event-filters/ 301
 /run/run-a-host/configure-event-filters/ /run/ethereum/host/configure-event-filters/ 301
-/run/run-a-host/deployment-examples/event-filter-allowlist /run/ethereum/host/deployment-examples/event-filter-allowlist/ 301
-/run/run-a-host/deployment-examples/event-filter-allowlist/ /run/ethereum/host/deployment-examples/event-filter-allowlist/ 301
+/run/run-a-host/deployment-examples/event-filter-allowlist /run/ethereum/host/configure-event-filters/ 301
+/run/run-a-host/deployment-examples/event-filter-allowlist/ /run/ethereum/host/configure-event-filters/ 301
 /run/run-a-host/deployment-examples/gcp-local-ssd-raid0 /run/ethereum/host/deployment-examples/gcp-local-ssd-raid0/ 301
 /run/run-a-host/deployment-examples/gcp-local-ssd-raid0/ /run/ethereum/host/deployment-examples/gcp-local-ssd-raid0/ 301
 /run/run-a-host/deployment-examples/prod-vm-nginx-tls /run/ethereum/host/deployment-examples/prod-vm-nginx-tls/ 301
 /run/run-a-host/deployment-examples/prod-vm-nginx-tls/ /run/ethereum/host/deployment-examples/prod-vm-nginx-tls/ 301
 /run/run-a-host/deployment-examples/snapshot-bootstrap /run/ethereum/host/deployment-examples/snapshot-bootstrap/ 301
 /run/run-a-host/deployment-examples/snapshot-bootstrap/ /run/ethereum/host/deployment-examples/snapshot-bootstrap/ 301
-/run/run-a-host/deployment-examples/watchtower-auto-deploy /run/ethereum/host/deployment-examples/watchtower-auto-deploy/ 301
-/run/run-a-host/deployment-examples/watchtower-auto-deploy/ /run/ethereum/host/deployment-examples/watchtower-auto-deploy/ 301
+/run/run-a-host/deployment-examples/watchtower-auto-deploy /run/ethereum/operations/watchtower-auto-deploy/ 301
+/run/run-a-host/deployment-examples/watchtower-auto-deploy/ /run/ethereum/operations/watchtower-auto-deploy/ 301
 /run/run-a-host/hardware-requirements /run/ethereum/host/hardware-requirements/ 301
 /run/run-a-host/hardware-requirements/ /run/ethereum/host/hardware-requirements/ 301
 /run/run-a-host/install /run/ethereum/host/install/ 301
@@ -299,3 +299,31 @@
 /docs/view-creator/overview/*                 /build/concepts/views-for-builders/ 301
 /docs/view-creator/quickstart                 /build/tutorials/create-your-first-view/  301
 /docs/view-creator/quickstart/*               /build/tutorials/create-your-first-view/  301
+
+# BNB Host topics that need chain-specific examples
+/run/bnb/host/configure-event-filters /run/bnb/host/install/ 301
+/run/bnb/host/configure-event-filters/ /run/bnb/host/install/ 301
+/run/bnb/host/private-hosts /run/bnb/host/install/ 301
+/run/bnb/host/private-hosts/ /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/event-filter-allowlist /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/event-filter-allowlist/ /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/snapshot-bootstrap /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/snapshot-bootstrap/ /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/prod-vm-nginx-tls /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/prod-vm-nginx-tls/ /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/gcp-local-ssd-raid0 /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/gcp-local-ssd-raid0/ /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/watchtower-auto-deploy /run/bnb/host/install/ 301
+/run/bnb/host/deployment-examples/watchtower-auto-deploy/ /run/bnb/host/install/ 301
+
+/run/operations/key-and-identity-management /run/ethereum/operations/key-and-identity-management/ 301
+/run/operations/key-and-identity-management/ /run/ethereum/operations/key-and-identity-management/ 301
+
+/run/operations/watchtower-auto-deploy /run/ethereum/operations/watchtower-auto-deploy/ 301
+/run/operations/watchtower-auto-deploy/ /run/ethereum/operations/watchtower-auto-deploy/ 301
+/run/ethereum/host/deployment-examples/watchtower-auto-deploy /run/ethereum/operations/watchtower-auto-deploy/ 301
+/run/ethereum/host/deployment-examples/watchtower-auto-deploy/ /run/ethereum/operations/watchtower-auto-deploy/ 301
+/run/ethereum/host/deployment-examples/event-filter-allowlist /run/ethereum/host/configure-event-filters/ 301
+/run/ethereum/host/deployment-examples/event-filter-allowlist/ /run/ethereum/host/configure-event-filters/ 301
+/run/run-a-host/deployment-examples/generator-and-host /run/ethereum/host/deployment-examples/generator-and-host/ 301
+/run/run-a-host/deployment-examples/generator-and-host/ /run/ethereum/host/deployment-examples/generator-and-host/ 301

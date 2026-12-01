@@ -18,3 +18,5 @@ host_cta = "Start Host setup"
 A Generator needs a BSC Mainnet JSON-RPC and WebSocket endpoint and uses the [BSC configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_bsc.yaml). A Host needs a reachable BSC Generator, its P2P identity, and a schema token; it does not need its own BSC node.
 
 BSC-specific Generator registration eligibility and proof are still being confirmed. You can install the Generator and verify data flow before public registry onboarding.
+
+For collection names and example queries, see the [BNB Smart Chain data model](/run/bnb/data-model/).

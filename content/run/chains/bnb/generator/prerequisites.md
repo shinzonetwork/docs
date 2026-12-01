@@ -48,15 +48,7 @@ You can deploy the Generator on a dedicated server and connect it to your BSC no
 
 ## Registration requirements
 
-Shinzo Testnet registration is open. To register a BNB Smart Chain Generator, you’ll need:
-
-* **An eligible BSC validator**: Registration requires a validator recognized by the BNB Smart Chain network. Validator status is not currently verified during testnet registration. On mainnet, registration will require verification that the operator is associated with an active BSC validator.
-* **Your validator address**: The BSC validator address used to identify your validator on the network. This will be required for validator verification on mainnet.
-* **A browser wallet**: An EVM-compatible wallet to sign the registration transaction on ShinzoHub.
-
-{% <admonition type="note"> %}
-Validator verification is not enforced on the current testnet. You can register and operate a Generator without completing validator verification. This requirement will be enforced as Shinzo transitions to mainnet.
-{% </admonition> %}
+You can install and run a BSC Generator before registering it. BSC-specific eligibility and proof requirements for public registration are still being confirmed. See [Register Your Generator](../register/) for the current registration flow, and confirm eligibility with the Shinzo team before relying on registration for a production deployment.
 
 ## Next steps
 

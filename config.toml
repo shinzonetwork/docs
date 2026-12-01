@@ -211,19 +211,20 @@ label = "Run a Host"
 pages = [
   "run/chains/ethereum/host/hardware-requirements/index.md",
   "run/chains/ethereum/host/install/index.md",
-  "run/chains/ethereum/host/configure-event-filters/index.md",
   "run/chains/ethereum/host/register/index.md",
-  "run/chains/ethereum/host/private-hosts/index.md",
   "run/chains/ethereum/host/quickstart/index.md",
   "run/chains/ethereum/host/config-reference/index.md",
 ]
 subsections = [
+  { label = "Advanced configuration", pages = [
+    "run/chains/ethereum/host/configure-event-filters/index.md",
+    "run/chains/ethereum/host/private-hosts/index.md",
+  ] },
   { label = "Deployment Examples", pages = [
-    "run/chains/ethereum/host/deployment-examples/event-filter-allowlist/index.md",
-    "run/chains/ethereum/host/deployment-examples/snapshot-bootstrap/index.md",
     "run/chains/ethereum/host/deployment-examples/prod-vm-nginx-tls/index.md",
     "run/chains/ethereum/host/deployment-examples/gcp-local-ssd-raid0/index.md",
-    "run/chains/ethereum/host/deployment-examples/watchtower-auto-deploy/index.md",
+    "run/chains/ethereum/host/deployment-examples/generator-and-host/index.md",
+    "run/chains/ethereum/host/deployment-examples/snapshot-bootstrap/index.md",
   ] },
 ]
 
@@ -232,6 +233,7 @@ section = "run"
 label = "Operations"
 pages = [
   "run/chains/ethereum/operations/add-testnet-to-wallet.md",
+  "run/chains/ethereum/operations/watchtower-auto-deploy.md",
   "run/chains/ethereum/operations/key-and-identity-management.md",
   "run/chains/ethereum/operations/troubleshooting.md"
 ]

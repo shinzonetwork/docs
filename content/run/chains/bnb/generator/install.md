@@ -17,20 +17,28 @@ Before installing the Generator, ensure you have:
 
 - A machine that meets the [prerequisites](../prerequisites) for hardware, storage and network requirements.
 - Access to a synchronized BSC Mainnet node with HTTP JSON-RPC and WebSocket endpoints enabled. The Generator client does not run a node for you; it just reads from one. This can be a node you run yourself, a node co-located with your validator, or a managed provider.
-- Docker for container-based deployment or Go 1.27.3+ and Git if building from source.
+- Docker for container-based deployment, or Git and [mise](https://mise.jdx.dev/) for a source build.
 - A browser wallet setup. This wallet does not need to hold any funds.
 
 ## Option 1: Run with Docker (Recommended)
 
-Docker is the recommended deployment method for running a Shinzo Generator. The same Docker image supports Ethereum and BSC Mainnet. To run the Generator on BSC, specify [config_bsc.yaml](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_bsc.yaml) when starting the container.
+Docker is the recommended deployment method. The image includes the Generator executable, but not the BSC configuration file. Download that file and mount it into the container.
 
 **Step 1: Pull the Docker image**
 
 ```bash
-docker pull ghcr.io/shinzonetwork/shinzo-generator-client:ethereum-mainnet-latest
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:evm-latest
 ```
 
-The BSC configuration file is included in the image, so no additional download is required.
+Download the [BSC Mainnet configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_bsc.yaml) and create persistent data and key directories:
+
+```bash
+curl -fL https://raw.githubusercontent.com/shinzonetwork/shinzo-generator-client/main/config/config_bsc.yaml -o config_bsc.yaml
+mkdir -p .defra-bsc keys
+sudo chown -R 1001:1001 .defra-bsc keys
+```
+
+Keep the configuration and directories in the same working directory. The container runs as UID `1001`.
 
 **Step 2: Gather Your BSC Node Connection Details**
 
@@ -42,39 +50,41 @@ Gather your execution node's:
 
 **Step 3: Start the Generator**
 
-Run the following command, replacing the placeholder values with your BSC Mainnet node’s RPC and WebSocket endpoints:
+Run this command from that working directory, replacing the placeholder values with your BSC Mainnet endpoints and secrets. Use a strong schema API token and give the same token to Hosts that fetch schemas from this Generator.
 
 ```bash
 docker run \
   --name shinzo-bsc-generator \
   -e GETH_RPC_URL="<YOUR_BSC_RPC_URL>" \
   -e GETH_WS_URL="<YOUR_BSC_WEBSOCKET_URL>" \
-  -e GETH_API_KEY={% raw %}{{ YOUR API KEY (OPTIONAL) }}{% endraw %} \
-  -e GETH_API_KEY_TYPE={% raw %}{{ HEADER NAME, e.g. x-goog-api-key or x-api-key (OPTIONAL) }}{% endraw %} \
   -e INDEXER_START_HEIGHT=0 \
   -e DEFRADB_KEYRING_SECRET="<YOUR_KEYRING_SECRET>" \
-  -e DEFRADB_PLAYGROUND=true \
+  -e SCHEMA_API_KEYS="<YOUR_SCHEMA_API_TOKEN>" \
   -e DEFRADB_P2P_ENABLED=true \
   -e DEFRADB_P2P_LISTEN_ADDR=/ip4/0.0.0.0/tcp/9171 \
   -e LOGGER_DEBUG=true \
+  -v "$(pwd)/config_bsc.yaml:/app/config/config_bsc.yaml:ro" \
+  -v "$(pwd)/.defra-bsc:/app/.defra-bsc" \
+  -v "$(pwd)/keys:/app/keys" \
   -p 127.0.0.1:9181:9181 \
   -p 9171:9171 \
   -p 8080:8080 \
-  ghcr.io/shinzonetwork/shinzo-generator-client:ethereum-mainnet-latest \
-  --config config_bsc.yaml
+  ghcr.io/shinzonetwork/shinzo-generator-client:evm-latest \
+  ./block_poster -config config/config_bsc.yaml
 ```
 
 * Replace `<YOUR_BSC_RPC_URL>` with the HTTP JSON-RPC endpoint of your synchronized BSC Mainnet node.
 * Replace `<YOUR_BSC_WEBSOCKET_URL>` with the corresponding WebSocket endpoint.
 * Replace `<YOUR_KEYRING_SECRET>` with a secure secret for the Generator DefraDB keyring.
 * `INDEXER_START_HEIGHT=0` automatically selects a starting block near the current chain tip.
-* `--config config_bsc.yaml` loads the BSC Mainnet configuration.
+* `-config config/config_bsc.yaml` loads the mounted BSC Mainnet configuration. The full executable command is required because Docker arguments replace the image's default command.
+* `.defra-bsc/` stores the BSC database and snapshots; `keys/` preserves the node identity across container replacements.
 
 If your node requires API-key authentication, add the following environment variables to the command:
 
 ```bash
--e GETH_API_KEY="<YOUR_API_KEY>" \
--e GETH_API_KEY_TYPE="<YOUR_API_KEY_HEADER>" \
+  -e GETH_API_KEY="<YOUR_API_KEY>" \
+  -e GETH_API_KEY_TYPE="<YOUR_API_KEY_HEADER>" \
 ```
 
 {% <admonition type="info"> %}
@@ -90,7 +100,7 @@ You can build and run the Shinzo Generator directly from source instead of using
 ```shell
 git clone https://github.com/shinzonetwork/shinzo-generator-client.git
 cd shinzo-generator-client
-go mod download
+mise install
 ```
 
 **Step 2: Configure the Generator**
@@ -105,11 +115,10 @@ GETH_API_KEY=<your-api-key>
 GETH_API_KEY_TYPE=<your-api-key-header>
 
 DEFRADB_KEYRING_SECRET=<your-keyring-secret>
-DEFRADB_PLAYGROUND=true
 DEFRADB_P2P_ENABLED=true
 DEFRADB_P2P_LISTEN_ADDR=/ip4/0.0.0.0/tcp/9171
 
-SCHEMA_AUTH_MODE=none
+SCHEMA_API_KEYS=<your-schema-api-token>
 INDEXER_START_HEIGHT=0
 LOGGER_DEBUG=true
 EOF
@@ -122,7 +131,7 @@ The `GETH_API_KEY` and `GETH_API_KEY_TYPE` variables are optional and can be omi
 **Step 3: Build the Binary**
 
 ```bash
-make build
+mise run evm-build
 ```
 
 **Step 4: Start the Generator**
@@ -130,7 +139,7 @@ make build
 Start the Generator with the BSC Mainnet configuration:
 
 ```bash
-./<generator-binary> --config config/config_bsc.yaml
+./bin/block_poster_evm -config config/config_bsc.yaml
 ```
 
 The `--config` flag selects the BSC configuration, BSC-specific indexing settings and the `.defra-bsc/` storage directory.
