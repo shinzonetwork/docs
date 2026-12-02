@@ -33,7 +33,7 @@ Docker is the recommended deployment method for running a Shinzo Generator. To r
 **Step 1: Pull the Docker image**
 
 ```bash
-docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-mainnet-latest
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest
 ```
 
 The TRON configuration file is included in the image, so no additional download is required.
@@ -68,7 +68,7 @@ docker run \
   -p 127.0.0.1:9181:9181 \
   -p 9171:9171 \
   -p 8080:8080 \
-  ghcr.io/shinzonetwork/shinzo-generator-client:tron-mainnet-latest \
+  ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest \
   --config config_tron.yml
 ```
 
