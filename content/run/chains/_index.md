@@ -11,7 +11,7 @@ Choose a chain above to find its node requirements, installation commands, regis
 
 ## Host
 
-Choose the chain whose data you want to serve. Each guide names the expected schema prefix, Generator connections, and supported client behavior. The Host does not need a source-chain node of its own.
+Use the same multi-chain Host client to serve one or more source chains. Choose a chain for its terminology and connection details. Each guide names the expected schema prefix, Generator connections, and supported client behavior. The Host does not need a source-chain node of its own.
 
 ## Reading support status
 

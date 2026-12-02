@@ -10,7 +10,7 @@ product = "generator"
 task = "install"
 +++
 
-A Generator is the entry point for chain data in Shinzo. It runs as a sidecar next to a TRON node, reads blocks, transactions and internal transactions over HTTP wallet APIs and stores them in its embedded DefraDB as signed documents. Hosts then receive those documents over P2P and serve them to applications.
+A Generator is the entry point for chain data in Shinzo. It runs as a sidecar next to a TRON node, reads blocks, transactions, logs and internal transfers over HTTP wallet APIs and stores them in its embedded DefraDB as signed documents. Hosts receive their subscribed collections over P2P and serve them to applications; see [Host collection coverage](../../data-model/#host-collections).
 
 TRON uses a dedicated adapter that speaks plain HTTP JSON against the `/wallet/*` and `/walletsolidity/*` endpoints. The Generator uses the [TRON configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yml) that defines chain ID (728126428), storage paths, pruning settings and resource limits for TRON Mainnet. Every chain setting and node URL you use must point to TRON Mainnet.
 
@@ -22,13 +22,13 @@ Before installing the Generator, ensure you have:
 
 - A machine that meets the [prerequisites](../prerequisites) for hardware, storage and network requirements.
 - Access to a TRON Mainnet FullNode and SolidityNode with HTTP wallet API endpoints enabled. The Generator client does not run a node for you; it just reads from one. This can be a node you run yourself or a managed provider like TronGrid.
-- Docker for container-based deployment or Go 1.27.3+ and Git if building from source.
+- Docker for container-based deployment, or Git and [mise](https://mise.jdx.dev/) for a source build. The repository pins its Go toolchain in `mise.toml`.
 - A TronGrid API key (recommended) to avoid rate limits, or access to an unauthenticated endpoint.
-- A browser wallet setup. This wallet does not need to hold any funds.
+- A browser wallet and testnet SHNZ if you plan to register the Generator after installation.
 
 ## Option 1: Run with Docker (Recommended)
 
-Docker is the recommended deployment method for running a Shinzo Generator. To run the Generator on TRON, specify [config_tron.yml](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yml) when starting the container.
+Use the TRON adapter image. Its default command starts the TRON binary with the bundled configuration; no command override is needed.
 
 **Step 1: Pull the Docker image**
 
@@ -36,7 +36,7 @@ Docker is the recommended deployment method for running a Shinzo Generator. To r
 docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest
 ```
 
-The TRON configuration file is included in the image, so no additional download is required.
+The [Dockerfile](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/Dockerfile) copies `config/config_tron.yml` to `/app/config/config.yaml` in the TRON image. The default command loads that file.
 
 **Step 2: Gather Your TRON Node Connection Details**
 
@@ -48,10 +48,13 @@ Gather your TRON node's:
 
 **Step 3: Start the Generator**
 
-Run the following command, replacing the placeholder values with your TRON Mainnet node's API endpoints:
+Generate the identity secret and schema token separately with `openssl rand -hex 32`. Preserve both. Prepare persistent directories, then replace the placeholders below with your endpoints and secrets. The container runs as UID/GID `1001:1001`:
 
 ```bash
-docker run \
+mkdir -p ~/shinzo-tron-data/defradb ~/shinzo-tron-data/keys
+sudo chown -R 1001:1001 ~/shinzo-tron-data
+
+docker run -d \
   --name shinzo-tron-generator \
   -e TRON_RPC_URL="<YOUR_TRON_FULLNODE_URL>" \
   -e TRON_SOLIDITY_RPC_URL="<YOUR_TRON_SOLIDITY_URL>" \
@@ -60,16 +63,20 @@ docker run \
   -e TRON_DIAL_TIMEOUT_SECONDS=10 \
   -e INDEXER_START_HEIGHT=0 \
   -e DEFRADB_KEYRING_SECRET="<YOUR_KEYRING_SECRET>" \
-  -e DEFRADB_PLAYGROUND=true \
+  -e DEFRADB_URL="http://0.0.0.0:9181" \
+  -e SCHEMA_AUTH_MODE=token \
+  -e SCHEMA_API_KEYS="<YOUR_SCHEMA_TOKEN>" \
   -e DEFRADB_P2P_ENABLED=true \
   -e DEFRADB_P2P_LISTEN_ADDR=/ip4/0.0.0.0/tcp/9171 \
-  -e LOGGER_LEVEL=info \
   -e GOMEMLIMIT=14GiB \
+  --memory=16g \
+  --ulimit nofile=8192:8192 \
+  -v ~/shinzo-tron-data/defradb:/app/.defra-tron \
+  -v ~/shinzo-tron-data/keys:/app/keys \
   -p 127.0.0.1:9181:9181 \
   -p 9171:9171 \
   -p 8080:8080 \
-  ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest \
-  --config config_tron.yml
+  ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest
 ```
 
 * Replace `<YOUR_TRON_FULLNODE_URL>` with the HTTP base URL of your TRON Mainnet FullNode (e.g., `https://api.trongrid.io`).
@@ -77,7 +84,9 @@ docker run \
 * Replace `<YOUR_TRONGRID_API_KEY>` with your TronGrid API key. Leave empty for unauthenticated endpoints.
 * Replace `<YOUR_KEYRING_SECRET>` with a secure secret for the Generator DefraDB keyring.
 * `INDEXER_START_HEIGHT=0` automatically selects a starting block near the current chain tip.
-* `--config config_tron.yml` loads the TRON Mainnet configuration.
+* Set `<YOUR_SCHEMA_TOKEN>` as `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` on the Host. Without a configured `SCHEMA_API_KEYS` token, the Generator rejects schema requests.
+* The mounted `.defra-tron` store and sibling `keys` directory preserve data and identity across container replacement. Keep both mounts and the same keyring secret.
+* The memory settings assume a 16 GB allocation; scale the client resource budgets and memory limits together.
 
 {% <admonition type="info"> %}
 Keep `DEFRADB_KEYRING_SECRET` unchanged across container restarts and upgrades. Changing this value prevents the Generator from accessing its existing identity and may cause startup failures.
@@ -92,7 +101,7 @@ You can build and run the Shinzo Generator directly from source instead of using
 ```shell
 git clone https://github.com/shinzonetwork/shinzo-generator-client.git
 cd shinzo-generator-client
-go mod download
+mise install
 ```
 
 **Step 2: Configure the Generator**
@@ -108,14 +117,12 @@ TRON_API_KEY_TYPE=TRON-PRO-API-KEY
 TRON_DIAL_TIMEOUT_SECONDS=10
 
 DEFRADB_KEYRING_SECRET=<your-keyring-secret>
-DEFRADB_PLAYGROUND=true
 DEFRADB_P2P_ENABLED=true
 DEFRADB_P2P_LISTEN_ADDR=/ip4/0.0.0.0/tcp/9171
 
 SCHEMA_AUTH_MODE=token
 SCHEMA_API_KEYS=<your-schema-token>
 INDEXER_START_HEIGHT=0
-LOGGER_LEVEL=info
 GOMEMLIMIT=14GiB
 EOF
 ```
@@ -133,7 +140,7 @@ chmod 600 .env
 **Step 3: Build the Binary**
 
 ```bash
-make tron-build
+mise run tron-build
 ```
 
 The output is `bin/block_poster_tron`. The repository has separate EVM and TRON build targets.
@@ -143,10 +150,10 @@ The output is `bin/block_poster_tron`. The repository has separate EVM and TRON 
 Start the Generator with the TRON Mainnet configuration:
 
 ```bash
-./bin/block_poster_tron --config config/config_tron.yml
+mise run tron-start
 ```
 
-The `--config` flag selects the TRON configuration, TRON-specific indexing settings and the `.defra-tron/` storage directory.
+`mise run tron-start` loads `.env` and invokes `./bin/block_poster_tron --config ./config/config_tron.yml`. This selects the TRON configuration and `.defra-tron/` storage directory; identity keys live in the sibling `keys/` directory.
 
 ## Do you need an API key?
 
@@ -192,7 +199,7 @@ Query `Tron__Mainnet__Block` from the local DefraDB GraphQL API and confirm the 
 }
 ```
 
-TRON produces a block every 3 seconds. The Generator's default configuration processes 60 blocks per minute.
+TRON produces a block every 3 seconds. The supplied configuration sets `indexer.blocks_per_minute` to 60. This is a processing setting, not a guarantee that the client sustains that throughput.
 
 ## Configuration reference
 

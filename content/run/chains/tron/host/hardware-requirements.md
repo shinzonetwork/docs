@@ -2,7 +2,7 @@
 path = "run/tron/host/hardware-requirements"
 aliases = ["run/chains/tron/mainnet/host/hardware-requirements"]
 title = "Hardware requirements"
-description = "Hardware sizing for a Host client syncing from a TRON Generator client."
+description = "Hardware sizing for a Host client: what drives CPU, RAM, and storage needs, and why a Host never needs the storage a blockchain node does."
 template = "chain-page.html"
 in_search_index = false
 [extra]

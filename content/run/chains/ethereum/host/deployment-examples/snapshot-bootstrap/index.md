@@ -43,6 +43,8 @@ On first startup, the Host downloads signed snapshot files from a trustless inde
 
 ## Config file
 
+Use the [shared installation steps](/run/ethereum/host/install/) to configure exactly one `Ethereum__Mainnet` entry under `chains:` with your Generator HTTP URL, P2P address and schema credential. Merge the snapshot settings below into that configuration. This example does not enable snapshots for TRON or a multi-chain Host.
+
 This config enables snapshot bootstrap from the trustless indexer at `http://35.206.105.60:8080` for blocks 24528700 through 24528999. It is drawn from the `host.snapshot` section of the shipped `host-client/config/config.yaml`:
 
 ```yaml
@@ -121,8 +123,10 @@ docker run -d \
   -p 8080:8080 \
   -v $(pwd)/data/defradb:/app/.defra \
   -v $(pwd)/config.yaml:/app/config.yaml:ro \
-  -e DEFRA_KEYRING_SECRET=pingpong \
-  ghcr.io/shinzonetwork/shinzo-host-client:latest
+  -e DEFRA_KEYRING_SECRET="<your-strong-secret>" \
+  -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>" \
+  -e DEFRA_URL="0.0.0.0:9181" \
+  ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 ```
 
 Check the startup logs for snapshot import progress:
@@ -136,9 +140,9 @@ You should see log lines indicating snapshot downloads and imports, followed by 
 ## Gotchas
 
 - Snapshot bootstrap only runs on first startup when DefraDB has no existing data. If the Host already has data for the requested block range, bootstrap is skipped.
-- The `indexer_url` in the shipped `config.yaml` is `http://35.206.105.60:8080`. This is a development trustless indexer. Replace it with your own trustless indexer URL or a production trustless indexer that has snapshots enabled.
+- The `indexer_url` in this example is `http://35.206.105.60:8080`, a development trustless indexer. The current default configuration leaves this URL unset. Replace it with your own trustless indexer URL or a production trustless indexer that has snapshots enabled.
 - The trustless indexer must have `SNAPSHOT_ENABLED=true` on the Generator side. If the trustless indexer is not producing snapshot files, the `/snapshots` endpoint will return nothing and bootstrap will fail. See the [nginx with TLS scenario](/run/ethereum/generator/deployment-examples/nginx-with-snapshots/) for setting up a trustless indexer that serves snapshots.
-- The `DEFRA_URL` env var overrides `defradb.url` at runtime and is read by the Host client (`config/config.go`). The `docker run` above does not set it, so the DefraDB URL comes from `defradb.url` in the YAML config. See [environment variables](/run/ethereum/host/config-reference#environment-variables).
+- The `DEFRA_URL` env var overrides `defradb.url` at runtime and is read by the Host client (`config/config.go`). The `docker run` above sets it to `0.0.0.0:9181` so the API is reachable through the container port mapping. See [environment variables](/run/ethereum/host/config-reference#environment-variables).
 - The `DEFRA_KEYRING_SECRET` env var uses the `DEFRA_` prefix. The Generator client uses `DEFRADB_KEYRING_SECRET` with the `DEFRADB_` prefix. The two clients use different env var names for the same concept. See [environment variables](/run/ethereum/host/config-reference#environment-variables).
 - `LOG_LEVEL`, `LOG_SOURCE`, and `LOG_STACKTRACE` env vars appear in some deployment scripts but are not read by the Host client. They have been omitted from the `docker run` above. See [env vars that are not read](/run/ethereum/host/config-reference#env-vars-that-are-not-read).
 

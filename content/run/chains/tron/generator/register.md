@@ -42,16 +42,16 @@ Get testnet SHNZ from the [faucet](https://faucet.shinzo.network/) to cover the 
 Open the [Shinzo Technical Registry](https://registration.shinzo.network/) and connect your browser wallet.
 
 {% <admonition type="info"> %}
-The Technical Registry is hosted at [registration.shinzo.network](https://registration.shinzo.network/). If your node is on a private network or you'd rather use the registration app bundled with the Generator client, it's also served locally at `http://localhost:8080/registration-app`. For a remote node, use SSH local port forwarding to reach it: run `ssh -L 8080:localhost:8080 user@your-node-ip` on your local machine, then open `http://localhost:8080/registration-app` in your browser.
+The Technical Registry is hosted at [registration.shinzo.network](https://registration.shinzo.network/). The Generator also exposes a registration entry point at `http://localhost:8080/registration-app`. For a remote node, use SSH local port forwarding to reach it: run `ssh -L 8080:localhost:8080 user@your-node-ip` on your local machine, then open `http://localhost:8080/registration-app` in your browser.
 {% </admonition> %}
 
 Select **Register as Generator** to begin registration.
 
 **Step 4: Complete the operator assertion**
 
-Select **TRON Mainnet** as the source chain and provide the operator information requested by the Registry.
+Confirm that the Registry offers **TRON Mainnet** as a source chain and provide the operator information requested. If the option is unavailable, contact [Shinzo onboarding](https://discord.shinzo.network/) before proceeding.
 
-The assertion associates the Generator operator with an identity. On the current testnet, assertions use an administrative approval flow. Follow the fields and prompts displayed in the Registry, then select **Sign & Submit**.
+The assertion associates the Generator operator with an identity. Follow the current verification fields and signing prompts displayed in the Registry. Do not reuse Ethereum validator-proof requirements for a TRON operator.
 
 **Step 5: Register on ShinzoHub**
 
@@ -69,7 +69,7 @@ If the Generator appears offline, verify that it is running and that the public 
 
 Your Generator's DefraDB identity key identifies the node on the Shinzo network. Back up the identity and preserve its associated data and keyring configuration before replacing or migrating the deployment.
 
-- Back up the identity key from the Generator's persistent DefraDB data directory. The TRON configuration uses `.defra-tron/` for storage with a sibling `keys/` directory for identity.
+- Back up the identity key from the sibling `keys/` directory next to `.defra-tron/`. With this guide's Docker command, it is `~/shinzo-tron-data/keys` on the host, mounted at `/app/keys` in the container; the database mount is separate.
 - Restore the key to its original location and preserve the required file ownership and permissions.
 - Keep `DEFRADB_KEYRING_SECRET` unchanged across restarts, upgrades, and restores.
 

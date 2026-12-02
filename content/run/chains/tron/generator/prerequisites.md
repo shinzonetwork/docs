@@ -59,13 +59,13 @@ The source needs block bodies, transaction receipts, latest head, and the solidi
 
 ## Registration requirements
 
-Shinzo Testnet registration is open. To register a TRON Generator, you'll need:
+Running the Generator and registering it are separate steps. For registration, prepare:
 
 * **API access**: A TronGrid API key or access to a self-hosted java-tron FullNode with wallet APIs enabled.
 * **A browser wallet**: An EVM-compatible wallet to sign the registration transaction on ShinzoHub.
 
 {% <admonition type="note"> %}
-TRON-specific validator verification requirements are not yet confirmed. You can register and operate a Generator without completing validator verification on the current testnet.
+Confirm the current TRON onboarding requirements and source-chain choice in the Registry before submitting. Installing the Generator does not establish registration eligibility.
 {% </admonition> %}
 
 ## Next steps

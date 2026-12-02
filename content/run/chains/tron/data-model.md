@@ -11,9 +11,9 @@ heading = "Data model & examples"
 
 ## Collection namespace
 
-Use `Tron__Mainnet__Block`, `Tron__Mainnet__Transaction`, and `Tron__Mainnet__InternalTransaction` for TRON primitives. Block signatures and snapshot signatures use the same prefix. See the [primitive reference](/reference/data-model/primitives/) for shared field definitions.
+Use `Tron__Mainnet__Block`, `Tron__Mainnet__Transaction`, and `Tron__Mainnet__InternalTransfer` for TRON primitives. Event logs are stored in `Tron__Mainnet__Log`. Block signatures and snapshot signatures use the same prefix. See the [primitive reference](/reference/data-model/primitives/) for shared field definitions.
 
-TRON uses a different data model than EVM chains. Internal transactions represent TRC-10 transfers and smart contract internal calls, which are distinct from EVM logs.
+TRON uses a different data model than EVM chains. The [TRON schemas](https://github.com/shinzonetwork/shinzo-generator-client/tree/main/pkg/chains/tron/collections) define `InternalTransfer` separately from `Log`; they do not define `AccessListEntry`. Use the schema fields rather than the raw wallet API field names.
 
 ## Query blocks and transactions
 
@@ -24,9 +24,9 @@ TRON uses a different data model than EVM chains. Internal transactions represen
     hash
   }
   Tron__Mainnet__Transaction(limit: 5) {
-    txID
+    hash
     blockNumber
-    contractType
+    type
   }
 }
 ```
@@ -42,7 +42,11 @@ TRON uses a different block structure than EVM chains:
 - **Networks**: Mainnet, Nile (testnet), or Shasta (testnet)
 - **Internal transactions**: TRC-10 transfers and contract internal calls
 
-Do not copy Ethereum contract addresses or EVM event signatures into TRON queries. TRON has its own address format and transaction types.
+Use addresses and event signatures from the TRON contracts you are querying. Inspect the stored address format before applying filters; do not substitute an Ethereum contract address just because the event signature is the same.
+
+## Host collections
+
+The same multi-chain Host client is used across source chains. Its current [collection subscriptions](https://github.com/shinzonetwork/shinzo-host-client/blob/main/pkg/chain/chain.go) include Block, Transaction, Log, AccessListEntry and BlockSignature, but omit InternalTransfer. Fetching a TRON schema does not add that missing subscription. Query the Generator directly for InternalTransfer data; do not assume the Host replicates every TRON collection.
 
 ## Retention and schema
 

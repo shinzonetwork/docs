@@ -2,7 +2,7 @@
 path = "run/tron/host/config-reference"
 aliases = ["run/chains/tron/mainnet/host/config-reference"]
 title = "Config reference"
-description = "Configuration reference for the Host client."
+description = "Shared Host configuration for chain connections, storage, filtering, snapshots and schema authentication."
 template = "chain-page.html"
 in_search_index = false
 [extra]

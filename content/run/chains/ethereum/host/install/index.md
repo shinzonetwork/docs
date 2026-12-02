@@ -13,7 +13,7 @@ A Host client pulls primitive blockchain data from Generator clients, runs Lens 
 
 ## Prerequisites
 
-- **Docker** (for the Docker path), or **[Go 1.25+](https://go.dev/dl/) and Make** (to build from source).
+- **Docker** (for the Docker path), or **[Go 1.27.3+](https://go.dev/dl/) and Make** (to build from source).
 - **Access to a running Generator client for each chain.** You need its HTTP API URL and full libp2p multiaddr, including the peer ID. The Host fetches chain schemas over HTTP and receives primitive data over P2P. You can use reachable Shinzo-operated Generators or your own. Configure these connections manually under `chains:` in `config.yaml`. See [Run a Generator and Host on one machine](/run/ethereum/host/deployment-examples/generator-and-host/) if you are colocating them.
 - **Hardware** that meets the [recommendations](/run/ethereum/host/hardware-requirements/).
 
@@ -21,7 +21,7 @@ There are two ways to install: [Docker](#use-docker) (recommended) or [build fro
 
 ## Use Docker
 
-Use the same Docker image for every supported chain. Before starting the container, set `DEFRA_KEYRING_SECRET` and add each chain’s prefix, Generator HTTP URL, and P2P address to `config.yaml`.
+A Host can serve one or several chains from the same process. Use the same `multichain-latest` Docker image for every supported chain; there is no separate TRON Host image. Before starting the container, set `DEFRA_KEYRING_SECRET` and add each chain’s prefix, Generator HTTP URL, and P2P address to `config.yaml`.
 
 1. Pull the image:
 
@@ -50,6 +50,8 @@ Use the same Docker image for every supported chain. Before starting the contain
         # max_blocks: 1000  # Optional retention limit for this chain
     ```
 
+    For TRON, use `Tron__Mainnet` with your TRON Generator's HTTP URL and peer address. Add that entry alongside existing chains, or keep only it for a single-chain deployment. The [TRON data model](/run/tron/data-model/#host-collections) documents the collections currently subscribed by the Host.
+
     Each `prefix` must match the Generator's chain exactly, including case. `url` is the Generator's HTTP API base URL; `peer` is its P2P multiaddr. Use the ports exposed by your Generator, which may differ from this example. The optional `max_blocks` overrides `pruner.max_blocks` for that chain.
 
     Without a `chains` key, the Host serves Ethereum only. Once you add it, list every chain you want to serve, including Ethereum. For a single-chain Host, keep only that chain's entry. A Host that does not serve Ethereum can remove the Ethereum peers from `defradb.p2p.bootstrap_peers`. Adding bootstrap peers alone does not enable another chain.
@@ -74,6 +76,8 @@ Use the same Docker image for every supported chain. Before starting the contain
 
     For the address portion, use the Generator client's public IP or hostname. Don't copy an address from `.p2p.self.addresses` in the health response: those are the addresses the Generator client listens on, and under Docker bridge networking they're loopback (`127.0.0.1`) and the container's internal IP, which your Host client can't reach.
 
+1. If the Generators require schema authentication, obtain a token accepted by each configured Generator and set it as `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN`. The Host uses one schema token across its connections. A Generator using token authentication must include that token in `SCHEMA_API_KEYS`. Do not put the token in `config.yaml`; the Host reads it from the environment.
+
 1. From the directory containing `config.yaml`, create directories for the database, identity keys, and Lens files, then run the container with these directories and your configuration mounted:
 
     ```shell
@@ -84,6 +88,7 @@ Use the same Docker image for every supported chain. Before starting the contain
       --name shinzo-host \
       -e DEFRA_KEYRING_SECRET="<your-strong-secret>" \
       -e DEFRA_URL="0.0.0.0:9181" \
+      -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>" \
       -v "$(pwd)/config.yaml:/app/config.yaml:ro" \
       -v ~/data/defradb:/app/.defra \
       -v ~/data/keys:/app/.defra/keys \
@@ -168,10 +173,10 @@ Production deployments also put an nginx reverse proxy in front for TLS and [COR
 
 **Prerequisites**
 
-- [Go 1.25+](https://go.dev/dl/)
+- [Go 1.27.3+](https://go.dev/dl/)
 - Make
 
-When building outside Docker, the Wasmtime and Wasmer WASM runtimes must be on your `LD_LIBRARY_PATH`. The repo's [`Dockerfile`](https://github.com/shinzonetwork/shinzo-host-client/blob/main/Dockerfile) has the exact versions and install steps. The Docker build installs these automatically.
+The current [`Dockerfile`](https://github.com/shinzonetwork/shinzo-host-client/blob/main/Dockerfile) builds with CGO enabled and links Wasmtime through its Go module. Install a C compiler for local builds; separate Wasmer or Wasmtime runtime installations are not required.
 
 **Build**
 
@@ -198,6 +203,7 @@ Edit `config/config.yaml` using the `chains:` example and startup compatibility 
 
     ```shell
     export DEFRA_KEYRING_SECRET="<your-strong-secret>"
+    export INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>"
     ```
 
 1. Run the client:
@@ -213,7 +219,7 @@ Edit `config/config.yaml` using the `chains:` example and startup compatibility 
     {{<tab label="Without building the binary" />}}
 
     ```shell
-    go run cmd/main.go
+    go run ./cmd/
     ```
 
     {{<endtab />}}

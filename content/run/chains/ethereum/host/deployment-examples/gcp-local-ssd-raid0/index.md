@@ -9,7 +9,7 @@ mermaid = true
 
 When to use this: you need high IOPS for DefraDB storage and want to use GCP local SSDs in a RAID-0 array. Local SSDs provide much higher throughput than standard persistent disks but are ephemeral.
 
-These scenarios use data from a supported chain. Shinzo supports multiple chains. See [shinzo.network/chains](https://shinzo.network/chains) for the current list. To target a different chain, change the contract addresses and topic hashes to match the target chain. See the [Generator chain config](/run/ethereum/generator/config-reference#chain) for details.
+These deployment steps use the same multi-chain Host client for every source chain. Configure each chain's prefix, Generator HTTP URL, P2P address and schema credential using [Install](/run/ethereum/host/install/). Chain-specific examples identify their source chain; use collection names and addresses from the chain you actually serve.
 
 ## Topology
 
@@ -38,11 +38,12 @@ The GCP startup script detects all local SSDs attached to the VM, creates a RAID
 
 - A GCP VM with one or more local SSDs attached. See the [GCP local SSD documentation](https://cloud.google.com/compute/docs/disks/local-ssd) for how to create a VM with local SSDs.
 - The `gcp-startup-host-local-ssd.sh` script from the `shinzo-host-client` repo, set as the VM startup script or run manually.
-- A `config.yaml` file in the working directory where the script runs.
+- A `config.yaml` file in the working directory where the script runs, with each chain and its Generator connections configured as in [Install](/run/ethereum/host/install/).
+- `DEFRA_KEYRING_SECRET` and, when required by the Generators, `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` in the script's environment.
 
 ## Startup script
 
-This script is from `scripts/gcp-startup-host-local-ssd.sh` in the `shinzo-host-client` repo (two leading comment lines omitted for brevity). It installs Docker, detects local SSDs by their `nvme_card` model, creates a RAID-0 array if there are two or more, formats and mounts the array, then pulls and starts the Host container:
+This example adapts `scripts/gcp-startup-host-local-ssd.sh` for the shared `multichain-latest` image and schema authentication. It installs Docker, detects local SSDs by their `nvme_card` model, creates a RAID-0 array if there are two or more, formats and mounts the array, then pulls and starts the Host container:
 
 ```shell
 #!/bin/bash
@@ -98,7 +99,7 @@ mkdir -p \
   $MNT/logs
 chown -R 1001:1001 $MNT/defradb
 
-docker pull ghcr.io/shinzonetwork/shinzo-host-client:v0.5.1
+docker pull ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 docker rm -f shinzo-host || true
 docker run -d \
   --name shinzo-host \
@@ -108,6 +109,8 @@ docker run -d \
   -v $MNT/defradb:/app/.defra \
   -v $(pwd)/config.yaml:/app/config.yaml:ro \
   -e DEFRA_URL=0.0.0.0:9181 \
+  -e DEFRA_KEYRING_SECRET \
+  -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN \
   -e START_HEIGHT=${START_HEIGHT:-} \
   -e BOOTSTRAP_PEERS=${BOOTSTRAP_PEERS:-} \
   -e LOG_LEVEL=error \
@@ -120,7 +123,7 @@ docker run -d \
   --health-start-period=40s \
   --log-opt max-size=50m \
   --log-opt max-file=3 \
-  ghcr.io/shinzonetwork/shinzo-host-client:v0.5.1
+  ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 ```
 
 ### What each part does
@@ -140,21 +143,21 @@ Set the script as the GCP VM startup script, or run it manually after SSH-ing in
 
 ```shell
 chmod +x gcp-startup-host-local-ssd.sh
-sudo ./gcp-startup-host-local-ssd.sh
+sudo -E ./gcp-startup-host-local-ssd.sh
 ```
 
-Set `START_HEIGHT` and `BOOTSTRAP_PEERS` as environment variables before running if you want to override the config file values:
+Set the runtime secrets before running. Chain selection belongs in `config.yaml`; a bootstrap peer override alone does not enable a chain:
 
 ```shell
-export START_HEIGHT=20000000
-export BOOTSTRAP_PEERS='/ip4/35.254.135.221/tcp/9171/p2p/12D3KooWDUdHSCXBM5Wb7te6ZdWMgqddw7tJ7npWSzXK5tQgBsbT'
+export DEFRA_KEYRING_SECRET="<your-strong-secret>"
+export INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>"
 sudo -E ./gcp-startup-host-local-ssd.sh
 ```
 
 ## Gotchas
 
-- GCP local SSDs are ephemeral. If the VM stops or restarts, all data on the local SSDs is lost. Use this setup only for data that can be re-synced from Generators over P2P, or pair it with the [snapshot bootstrap scenario](/run/ethereum/host/deployment-examples/snapshot-bootstrap/) to re-import historical data on restart.
-- The script pins the image to `ghcr.io/shinzonetwork/shinzo-host-client:v0.5.1`. The [Watchtower scenario](/run/ethereum/host/deployment-examples/watchtower-auto-deploy/) uses `:latest`, and the [prod VM scenario](/run/ethereum/host/deployment-examples/prod-vm-nginx-tls/) uses `:v0.6.5-ethereum-mainnet`. Pick one tag and be consistent. The `v0.5.1` pin protects against unexpected updates but means you need to manually update the script to get new releases.
+- GCP local SSDs are ephemeral. If the VM stops or restarts, all data on the local SSDs is lost. Use this setup only for data that can be re-synced from Generators over P2P, or, for an Ethereum-only Host, use [snapshot bootstrap](/run/ethereum/host/deployment-examples/snapshot-bootstrap/). Snapshots must remain disabled when serving TRON or multiple chains. Back up identity keys outside the ephemeral disks so a disk loss does not also lose the Host identity.
+- This example uses `multichain-latest`, the same Host image as the other installation paths. Use a published `multichain-v…` release tag if you need a fixed version.
 - `DEFRA_URL` in the `docker run` command overrides `defradb.url` and is read by the Host client (`config/config.go`). It is kept here because it is in the original script, where it binds the DefraDB API to `0.0.0.0:9181` instead of the loopback-only YAML default. `LOG_LEVEL`, `LOG_SOURCE`, and `LOG_STACKTRACE` are also kept from the original script but are not read by the Host client and have no effect. See [env vars that are not read](/run/ethereum/host/config-reference#env-vars-that-are-not-read).
 - The script uses `--network host`, so no Docker port mappings are specified. All Host ports (9181, 9171, 8080) are directly exposed on the VM. If you need nginx as a reverse proxy, run it as a separate container or install it on the host.
 - The `nvme_card` model check is specific to GCP local SSDs. If you are running on a different cloud provider, the NVMe model string will differ. Adjust the `MODEL` check accordingly.
