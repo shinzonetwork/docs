@@ -9,6 +9,57 @@ page_template = "changelog.html"
 
 Track what's new across the Shinzo developer platform: network releases, SDK changes, tooling updates and documentation improvements.
 
+## Dec 2, 2026 {% raw %}{#12-02-2026}{% endraw %}
+
+Shinzo `v0.8.0` adds Generator support for Bitcoin and TRON alongside Ethereum and BNB Smart Chain. This release also introduces separate Generator images for each chain family and a unified multi-chain Host image.
+
+### 🐳 Upgrade to v0.8.0
+
+#### Generator client: choose your chain
+
+Use the image that matches the chain you are indexing. Ethereum and BNB Smart Chain both use the EVM image.
+
+**EVM (Ethereum and BNB Smart Chain)**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:evm-v0.8.0
+```
+
+**Bitcoin**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:bitcoin-v0.8.0
+```
+
+**TRON**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-v0.8.0
+```
+
+#### Host client: one multi-chain image
+
+The Host client now uses the `multichain-v<version>` image naming convention, replacing the previous Ethereum-specific tags. Use the following image for `v0.8.0`:
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-host-client:multichain-v0.8.0
+```
+
+### 💡 What's changed
+
+#### Generator client
+
+- **Bitcoin and TRON support.** Generators can now index Bitcoin and TRON, expanding coverage beyond EVM-compatible chains. ([PR #499](https://github.com/shinzonetwork/shinzo-generator-client/pull/499), [PR #477](https://github.com/shinzonetwork/shinzo-generator-client/pull/477))
+- **Separate releases for each chain family.** EVM, Bitcoin, and TRON now have dedicated Generator binaries, with chain-specific implementations separated from shared indexing logic. Use the matching image listed above when upgrading. ([PR #521](https://github.com/shinzonetwork/shinzo-generator-client/pull/521), [PR #522](https://github.com/shinzonetwork/shinzo-generator-client/pull/522), [PR #553](https://github.com/shinzonetwork/shinzo-generator-client/pull/553))
+- **More indexing validation.** Added tests that compare Bitcoin and TRON indexing results with expected outputs and replay recorded data to check consistency and reproducibility. ([PR #526](https://github.com/shinzonetwork/shinzo-generator-client/pull/526), [PR #528](https://github.com/shinzonetwork/shinzo-generator-client/pull/528), [PR #549](https://github.com/shinzonetwork/shinzo-generator-client/pull/549), [PR #551](https://github.com/shinzonetwork/shinzo-generator-client/pull/551))
+- **Shared query code.** Consolidated query helpers used across chain implementations to simplify maintenance as chain support grows. ([PR #541](https://github.com/shinzonetwork/shinzo-generator-client/pull/541))
+
+#### Host client
+
+- **Unified image naming.** Host Docker images now use multi-chain tags instead of Ethereum-specific tags. ([PR #539](https://github.com/shinzonetwork/shinzo-host-client/pull/539))
+- **Version visibility.** Health endpoints now report the running Host version, making deployments easier to verify. ([PR #508](https://github.com/shinzonetwork/shinzo-host-client/pull/508))
+- **Docker port fix.** Added the missing port `8080` to the Docker configuration. ([PR #509](https://github.com/shinzonetwork/shinzo-host-client/pull/509))
+
 ## Nov 12, 2026 {% raw %}{#11-12-2026}{% endraw %}
 
 ### 🐳 Upgrade
