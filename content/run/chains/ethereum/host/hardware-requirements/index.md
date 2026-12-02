@@ -26,8 +26,6 @@ Higher throughput across the chains your Host serves increases CPU usage, disk I
 
 The 16 GB recommendation assumes a 16g container limit with `GOMEMLIMIT` at 14GiB. Scale the limits along with the RAM. See [memory limits](/run/ethereum/host/config-reference#gomemlimit).
 
-The 16 GB recommendation assumes a 16g container limit with `GOMEMLIMIT` at 14GiB. Scale the limits along with the RAM. See [memory limits](/run/ethereum/host/config-reference#gomemlimit).
-
 ## Storage
 
 Host storage depends on the data volume of the configured chains, how many Views you serve, and how aggressively you prune. A Host that accepts all primitive data and serves many materialized Views needs more storage than one serving a few filtered Views with pruning enabled. Chains with higher transaction volume produce more documents per block.

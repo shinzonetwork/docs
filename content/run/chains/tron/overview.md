@@ -1,22 +1,22 @@
 +++
-draft = true
 path = "run/tron"
 aliases = ["run/chains/tron/mainnet"]
 title = "TRON Mainnet"
-description = "Explore Generator setup for TRON Mainnet and review Host compatibility requirements."
+description = "Run a Generator to publish TRON Mainnet data, or connect a Host to serve it."
 template = "chain-page.html"
 [extra]
 chain = "tron"
 heading = "TRON"
 overview = true
-overview_note = "Integration preview. Generator setup uses a development branch; Host compatibility and registration still need confirmation."
-generator_summary = "Connect TRON wallet APIs and run the integration build."
-host_summary = "Check TRON schema compatibility before deploying a Host."
-host_cta = "Review Host requirements"
+generator_summary = "Connect TRON FullNode and SolidityNode APIs and publish signed chain data."
+host_summary = "Use the shared multi-chain Host client and configure your Generator connections."
+host_cta = "Start Host setup"
 +++
 
 ## Before you start
 
-The Generator path needs TRON FullNode and SolidityNode wallet API access. The Host path begins with a compatibility check because the reviewed Host release has not been validated against the TRON data model. Follow the prerequisites for the path you choose.
+A Generator needs TRON Mainnet FullNode and SolidityNode HTTP API endpoints and uses the [TRON configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yml). A Host uses the same multi-chain image, installation and registration workflow as other chains. Configure the `Tron__Mainnet` prefix, reachable Generator HTTP and P2P addresses, and schema token. It does not need its own TRON node. See the [current Host collection coverage](data-model/#host-collections) before relying on TRON internal-transfer data.
 
-TRON Generator registration requirements are not yet confirmed. Complete the ingestion checks before pursuing public registry onboarding.
+TRON uses HTTP wallet APIs (`/wallet/*` and `/walletsolidity/*`) rather than JSON-RPC. The Generator's TRON adapter speaks plain HTTP JSON against these endpoints. TronGrid or a self-hosted java-tron FullNode can serve as the data source.
+
+TRON Generator registration eligibility and proof are still being confirmed. You can install the Generator and verify data flow before public registry onboarding.

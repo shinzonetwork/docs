@@ -28,7 +28,7 @@ chains:
         peer: /ip4/127.0.0.1/tcp/9171/p2p/<generator-peer-id>
 ```
 
-Use the exact prefix served by your Generator. Read its peer ID from its health endpoint:
+Use the exact prefix served by your Generator: this example uses `Ethereum__Mainnet`; TRON uses `Tron__Mainnet` and BSC uses `BSC__Mainnet`. Export `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` with a token accepted by the Generator. Keep snapshots disabled for a Host serving anything other than Ethereum alone. Read its peer ID from its health endpoint:
 
 ```shell
 curl -s http://127.0.0.1:8080/health | jq -r '.p2p.self.id'

@@ -1,5 +1,5 @@
 ## Add a chain record below, then add its slug here when its docs are ready to publish.
-published_slugs = ["ethereum", "bnb"]
+published_slugs = ["ethereum", "bnb", "tron"]
 ## Ethereum keeps the original Run infrastructure landing and sidebar.
 legacy_chain_slug = "ethereum"
 
@@ -24,7 +24,7 @@ prefix = "BSC__Mainnet"
 status = "Source-reviewed"
 description = "Use the BSC configuration, chain ID 56, and BSC-specific collections."
 generator_status = "Source build documented"
-host_status = "Configuration documented"
+host_status = "Shared multi-chain client"
 registration_status = "Eligibility requires confirmation"
 generator_steps = [{ slug = "prerequisites", title = "Prerequisites" }, { slug = "install", title = "Install & configure" }, { slug = "register", title = "Register" }]
 host_steps = [{ slug = "hardware-requirements", title = "Hardware requirements" }, { slug = "install", title = "Install" }, { slug = "quickstart", title = "Quick Start" }, { slug = "register", title = "Register" }, { slug = "config-reference", title = "Config reference" }]
@@ -37,11 +37,13 @@ name = "TRON"
 family = "TRON VM"
 network = "Mainnet"
 prefix = "Tron__Mainnet"
-status = "Integration preview"
-description = "Explore the TRON adapter, wallet HTTP APIs, and chain-specific data model."
-generator_status = "Integration branch"
-host_status = "Compatibility not validated"
-registration_status = "Flow requires confirmation"
+status = "Source-reviewed"
+description = "Use the TRON configuration, chain ID 728126428, and TRON-specific collections."
+generator_status = "Source build documented"
+host_status = "Shared multi-chain client"
+registration_status = "Eligibility requires confirmation"
 generator_steps = [{ slug = "prerequisites", title = "Prerequisites" }, { slug = "install", title = "Install & configure" }, { slug = "register", title = "Register" }]
-host_steps = [{ slug = "prerequisites", title = "Prerequisites" }, { slug = "install", title = "Install & configure" }, { slug = "register", title = "Register" }]
-operations = [{ slug = "add-testnet-to-wallet", title = "Add the testnet to your wallet" }]
+host_steps = [{ slug = "hardware-requirements", title = "Hardware requirements" }, { slug = "install", title = "Install" }, { slug = "configure-event-filters", title = "Configure event filters (single-chain)" }, { slug = "register", title = "Register" }, { slug = "private-hosts", title = "Private Hosts" }, { slug = "quickstart", title = "Quick Start" }, { slug = "config-reference", title = "Config reference" }]
+host_examples = [{ slug = "generator-and-host", title = "Generator and Host on one machine" }, { slug = "event-filter-allowlist", title = "Event filter example (single-chain)" }, { slug = "snapshot-bootstrap", title = "Snapshot bootstrap (Ethereum-only)" }, { slug = "prod-vm-nginx-tls", title = "Prod VM with nginx and TLS" }, { slug = "gcp-local-ssd-raid0", title = "GCP VM with local SSD RAID-0" }, { slug = "watchtower-auto-deploy", title = "Watchtower auto-deploy" }]
+operations = [{ slug = "add-testnet-to-wallet", title = "Add the testnet to your wallet" }, { slug = "key-and-identity-management", title = "Key & identity management" }, { slug = "troubleshooting", title = "Troubleshooting" }]
+reference_steps = [{ slug = "data-model", title = "Data model & examples" }]
