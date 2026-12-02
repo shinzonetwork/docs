@@ -3,6 +3,11 @@ path = "run/tron/generator/prerequisites"
 aliases = ["run/chains/tron/mainnet/generator/prerequisites"]
 title = "Prerequisites"
 description = "Requirements for running a Shinzo Generator on TRON Mainnet"
+template = "chain-page.html"
+[extra]
+chain = "tron"
+product = "generator"
+task = "prerequisites"
 +++
 
 A Shinzo Generator connects to TRON Mainnet FullNode and SolidityNode HTTP APIs to ingest blockchain data, process it into structured records and distribute signed data across the Shinzo network.

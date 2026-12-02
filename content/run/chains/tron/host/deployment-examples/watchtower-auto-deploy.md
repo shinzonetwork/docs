@@ -8,6 +8,6 @@ in_search_index = false
 chain = "tron"
 product = "host"
 task = "deployment-examples/watchtower-auto-deploy"
-shared_page = "run/chains/ethereum/host/deployment-examples/watchtower-auto-deploy/index.md"
+shared_page = "run/operations/watchtower-auto-deploy/index.md"
 mermaid = true
 +++

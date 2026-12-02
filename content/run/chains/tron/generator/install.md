@@ -3,6 +3,11 @@ path = "run/tron/generator/install"
 aliases = ["run/chains/tron/mainnet/generator/install", "run/tron/generator/verify", "run/chains/tron/mainnet/generator/verify"]
 title = "Install & Configure"
 description = "Install and configure a Shinzo Generator for TRON Mainnet"
+template = "chain-page.html"
+[extra]
+chain = "tron"
+product = "generator"
+task = "install"
 +++
 
 A Generator is the entry point for chain data in Shinzo. It runs as a sidecar next to a TRON node, reads blocks, transactions and internal transactions over HTTP wallet APIs and stores them in its embedded DefraDB as signed documents. Hosts then receive those documents over P2P and serve them to applications.

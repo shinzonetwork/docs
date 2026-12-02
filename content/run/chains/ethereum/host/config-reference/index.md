@@ -11,13 +11,38 @@ The Host has no `applyDefaults` function. Unset numeric fields stay at Go zero v
 
 Some fields in the shipped `config.yaml` are not in the `config.go` struct and are silently ignored. These are listed in the no-op keys section below.
 
+## chains
+
+The top-level `chains` list defines every chain the Host serves. Without this key, the Host serves Ethereum mainnet using the built-in schema. Once you add it, explicitly list every chain to serve, including Ethereum.
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prefix` | string | yes | Must match the Generator's chain prefix exactly, including case, for example `Ethereum__Mainnet` or `BSC__Mainnet`. |
+| `generators` | object array | yes | Generators supplying this chain's schema and P2P data. Schema endpoints are tried in order. |
+| `generators[].url` | string | yes | Generator HTTP API base URL, for example `http://<generator-ip>:8080`. Used to retrieve the chain schema. |
+| `generators[].peer` | string | yes | Full Generator P2P multiaddr, including IP or hostname, TCP port and peer ID. The Host dials this address for data. |
+| `max_blocks` | integer | no | Overrides `pruner.max_blocks` for this chain. Omit it to use the shared retention setting. |
+
+```yaml
+chains:
+  - prefix: BSC__Mainnet
+    generators:
+      - url: http://<generator-ip>:8080
+        peer: /ip4/<generator-ip>/tcp/9171/p2p/<generator-peer-id>
+    max_blocks: 1000
+```
+
+On first start, at least one configured Generator must successfully supply each chain's schema. If none does, that chain is disabled. There is no embedded-schema fallback for a chain with configured Generators. If no chains remain available, the Host exits.
+
+Adding or removing a chain requires a configuration edit and restart. Removing a chain does not delete its stored data. Event filtering supports only single-chain Hosts, and snapshots support only Ethereum-only Hosts. See [Install](/run/ethereum/host/install/#add-or-remove-a-chain).
+
 ## defradb
 
 Embedded database configuration. DefraDB handles storage, P2P replication, content addressing, CRDT merging, and query serving.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
-| `url` | string | `http://localhost:9181` | no | `DEFRA_URL` | DefraDB API URL. Used for the playground address and health endpoint. `DEFRA_URL` overrides this value at runtime (read in `config/config.go`), so deployment artifacts can pick a different bind address such as `0.0.0.0:9181` without editing the YAML. Shipped `config.yaml` sets `localhost:9181`. |
+| `url` | string | `http://localhost:9181` | no | `DEFRA_URL` | DefraDB API URL. The Playground uses the API port plus one when included in the build. Reserve that port separately from P2P and health ports. `DEFRA_URL` overrides this value at runtime (read in `config/config.go`), so deployment artifacts can pick a different bind address such as `0.0.0.0:9181` without editing the YAML. Shipped `config.yaml` sets `localhost:9181`. |
 | `keyring_secret` | string | from `DEFRA_KEYRING_SECRET` | no | `DEFRA_KEYRING_SECRET` | Encryption secret for the DefraDB keyring. Read in `pkg/defradb/defra.go`, not in `config.go`. Shipped `config.yaml` sets `pingpong`. |
 
 The Host uses the env var name `DEFRA_KEYRING_SECRET` (with `DEFRA_` prefix). The Generator client uses `DEFRADB_KEYRING_SECRET` (with `DEFRADB_` prefix). The two clients use different env var names for the same concept.
@@ -66,7 +91,7 @@ Shinzo-specific host configuration: attestation processing, view management, doc
 
 ### shinzo event filter
 
-Controls which P2P documents the Host stores. Blocks and BlockSignatures always pass through regardless of filter settings.
+Controls which P2P documents a single-chain Host stores. Blocks are checked against the optional block range; block signatures and snapshot signatures always pass.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -78,7 +103,7 @@ Controls which P2P documents the Host stores. Blocks and BlockSignatures always 
 
 ### shinzo event filter block range
 
-Restricts processing to a range of block numbers. All three conditions must be true for snapshot bootstrap to run: `enabled`, a non-empty `indexer_url`, and at least one `historical_ranges` entry.
+Restricts processing to a range of block numbers.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -87,7 +112,7 @@ Restricts processing to a range of block numbers. All three conditions must be t
 
 ### shinzo event filter groups
 
-Each group bundles related contract and topic filters.
+Each group combines contract and topic rules with OR. A log matching any contract rule or any topic rule matches the group. Topics do not narrow contract matches, so these rules cannot express “only USDT Transfers.”
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -108,7 +133,7 @@ Matches documents by on-chain address.
 
 ### shinzo event filter groups topics
 
-Matches log events by topic values. `topic0` is the event signature hash.
+Matches log events from any contract by topic values. `topic0` is the event signature hash. Optional `topic1`, `topic2` and `topic3` constrain that topic rule, not separate contract rules.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -154,7 +179,7 @@ Dynamic schema fetching from a trustless indexer. The Host fetches the schema on
 | --- | --- | --- | --- | --- | --- |
 | `indexer_schema_endpoint` | string | `/api/v1/schema` | no | `INDEXER_SCHEMA_ENDPOINT` | HTTP endpoint path on the trustless indexer for fetching the schema. Defaults to `DefaultIndexerSchemaEndpoint` in `config/config.go` when empty. Shipped `config.yaml` sets `/api/v1/schema`. |
 | `http_client_timeout_secs` | int | 30 | no | (none) | HTTP client timeout in seconds for schema fetches. Must be non-negative and cannot exceed 300 (`MaxSchemaHTTPClientTimeout`); 0 defaults to 30 (`DefaultSchemaHTTPClientTimeout`). Shipped `config.yaml` sets 30. |
-| `auth_token` | string | empty | yes if the trustless indexer uses `SCHEMA_AUTH_MODE=token` | `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` | Bearer token used to authenticate schema fetches against trustless indexers with `SCHEMA_AUTH_MODE=token` (the Generator's default). Not settable in `config.yaml` (the field uses `yaml:"-"`); provide via `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` or schema fetches receive 401/503 and fall back to the embedded schema. |
+| `auth_token` | string | empty | yes if the trustless indexer uses `SCHEMA_AUTH_MODE=token` | `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` | Bearer token used to authenticate schema fetches against trustless indexers with `SCHEMA_AUTH_MODE=token` (the Generator's default). Not settable in `config.yaml` (the field uses `yaml:"-"`); provide via `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` to authenticate schema requests. With configured Generators, failed schema requests have no embedded-schema fallback: on first start, a chain is disabled if none of its Generators supplies a schema, and the Host exits if no chains remain available. |
 
 ## pruner
 

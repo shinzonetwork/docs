@@ -8,6 +8,6 @@ in_search_index = false
 chain = "tron"
 product = "host"
 task = "deployment-examples/event-filter-allowlist"
-shared_page = "run/chains/ethereum/host/deployment-examples/event-filter-allowlist/index.md"
+shared_page = "run/chains/ethereum/host/configure-event-filters/index.md"
 mermaid = true
 +++

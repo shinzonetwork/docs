@@ -1,8 +1,8 @@
 +++
 path = "run/operations/troubleshooting"
+template = "page.html"
 title = "Troubleshooting"
 description = "Common errors, troubleshooting steps, and frequently asked questions for Generator clients, Host clients, and Viewkit."
-template = "page.html"
 +++
 
 ## Generator client
@@ -40,25 +40,6 @@ The Generator client reads from whatever execution node you point it at. That up
 {% <admonition type="note"> %}
 The Generator client only actively calls `eth_getBlockByNumber` and `eth_getTransactionReceipt` to ingest data. The other methods are listed for compatibility.
 {% </admonition> %}
-
-### What happens if I lose my node-identity-key? Can I regenerate it?
-
-If you lose your `node-identity-key`, your node's identity is permanently lost.
-
-- The key cannot be regenerated.
-- You must spin up a new instance of the Generator client.
-- You must register again with a new identity.
-- The new node may use the same EVM address, but it will be treated as a new identity.
-
-To avoid this, always back up your node-identity-key.
-
-### How can I backup my keys?
-
-By default your DefraDB keys are stored in `~/.defra/keys`. To back them up, simply copy them from that location to another. For example, if you were backing up your keys to a mounted external drive, you would run:
-
-```shell
-cp -r ~/.defra/keys /mnt/backup-drive/
-```
 
 ### What data does the Generator client read?
 
@@ -181,24 +162,6 @@ When a Host client receives the same block from multiple independent Generator c
 | `9171` | libp2p P2P networking. Must be reachable for the Host client to connect to Generator clients. |
 | `8080` | Health (`/health`) and metrics (`/metrics`) server. |
 
-### How do I back up my keys?
-
-Your node identity key is your Host's identity on the network. Lose it without a backup and you can't restore the same identity.
-
-Where it lives depends on how you run the Host client:
-
-- **Build from source:** `~/.defra/keys` by default.
-- **Docker with persistence:** the host directory you mounted to `/app/.defra/keys` (for example `~/data/keys`).
-- **Docker without volume mounts:** the key only exists inside the container and is lost when the container is removed. Mount a volume before you rely on a Host keeping its identity.
-
-Copy the directory somewhere safe:
-
-```shell
-cp -r ~/.defra/keys /mnt/backup-drive/   # adjust the source path to match your setup
-```
-
-See [Register](/run/ethereum/host/register/#back-up-your-node-identity-key) for more.
-
 ### My Host client starts but connects to no peers. What's wrong?
 
 The Host client is running but can't sync from a Generator client. Check `docker logs shinzo-host` (or the process output for a source build) for the specific cause:
@@ -217,7 +180,7 @@ This is the most common reason a running Host appears offline, and it almost alw
 
 - **Docker:** the default `docker run` in [Install](/run/ethereum/host/install/) publishes `8080` with `-p 8080:8080`. If you removed that flag, or you run a Compose file that doesn't map `8080`, add it back.
 - **Firewall / security group:** open inbound TCP `8080` on your server's firewall or cloud security group (Hetzner, DigitalOcean, GCP, AWS, etc.). This is separate from the P2P port `9171`. The dashboard online check only looks at `8080`.
-- **Reverse proxy:** if you put nginx in front (as in the [Quickstart](/run/ethereum/host/quickstart/)), make sure it routes `/health` to the Host client's health server on port `8080`, not to DefraDB on `9181`. Otherwise the probe reaches DefraDB, which doesn't answer `/health` the way the dashboard expects.
+- **Reverse proxy:** if you put nginx in front (as in the [production VM guide](/run/ethereum/host/deployment-examples/prod-vm-nginx-tls/)), make sure it routes `/health` to the Host client's health server on port `8080`, not to DefraDB on `9181`. Otherwise the probe reaches DefraDB, which doesn't answer `/health` the way the dashboard expects.
 
 Confirm the fix by running the same probe the dashboard runs, from outside your server:
 

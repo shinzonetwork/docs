@@ -3,6 +3,10 @@ path = "run/tron/operations/add-testnet-to-wallet"
 aliases = ["run/chains/tron/mainnet/operations/add-testnet-to-wallet"]
 title = "Add the testnet to your wallet"
 description = "Configure your browser wallet for Shinzo testnet transactions"
+template = "chain-page.html"
+[extra]
+chain = "tron"
+operation = true
 +++
 
 To register a TRON Generator or Host, you need testnet SHNZ to pay transaction fees on ShinzoHub. This page explains how to configure your browser wallet and obtain testnet tokens.

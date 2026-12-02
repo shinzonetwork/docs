@@ -3,6 +3,11 @@ path = "run/tron/generator/register"
 aliases = ["run/chains/tron/mainnet/generator/register"]
 title = "Register"
 description = "How to register your TRON Generator on the Shinzo Network"
+template = "chain-page.html"
+[extra]
+chain = "tron"
+product = "generator"
+task = "register"
 +++
 
 To participate in the Shinzo Network, your TRON Generator must be registered on ShinzoHub. Registration associates your Generator's node identity with its operator and records the connection details required for network participation.
