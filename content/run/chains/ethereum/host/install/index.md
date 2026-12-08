@@ -244,7 +244,7 @@ Removing a chain stops its subscription after restart but leaves its stored data
 
 A stock Host client sends no CORS headers and it never passes any allowed origins to the embedded DefraDB. Cross-origin browser requests to your Host client will fail unless a reverse proxy in front adds the headers. `curl` requests works either way, so this only shows up in the browser. You only need it when a browser app queries your Host client directly, for example an [Explorer](https://explorer.shinzo.network/shinzohub) pointed at your endpoint.
 
-Server-to-server traffic is unaffected. The Shinzo network explorer and the registration app probe registered Host clients from the server side, and the registration flow is a redirect from your client's `/registration-app` endpoint to `registration.shinzo.network`, so neither needs CORS on your Host.
+Server-to-server traffic is unaffected. The Shinzo network explorer and the registration app probe registered Host clients from the server side, and the registration flow is a redirect from your client's `/registration-app` endpoint to the hosted registration app, so neither needs CORS on your Host.
 
 To serve a browser app, put a reverse proxy in front (the [prod VM example](/run/ethereum/host/deployment-examples/prod-vm-nginx-tls/) has a complete nginx config) and allow:
 

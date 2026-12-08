@@ -28,7 +28,7 @@ An assertion ties a validator's identity to an operator (delegate) key, so the o
 On the current testnet, the outpost contract is not yet deployed. Assertions use a simplified admin-key approval flow:
 
 1. The Generator client generates an operator (delegate) key locally.
-1. The operator provides their validator's consensus public key, withdrawal address, and source chain through the Technical Registry.
+1. The operator provides their validator's consensus public key, withdrawal address, and source chain through the [Shinzo app](https://app.shinzo.network/). The app bundles assertion and registration into one user flow; operators do not submit a separate assertion form.
 1. The assertion is submitted to ShinzoHub as a `MsgGeneratorAssertion` message, signed by a server-side admin key and broadcast directly to ShinzoHub. No outpost contract, withdrawal-key signature, or on-chain validator-status check is involved.
 1. ShinzoHub stores the assertion record and emits a `GeneratorAsserted` event.
 1. Once the assertion record exists on-chain, the operator can register in the Generator Registry (`0x0212`), signing the registration with their operator key.

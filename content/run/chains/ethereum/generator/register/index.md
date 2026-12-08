@@ -2,14 +2,14 @@
 path = "run/ethereum/generator/register"
 aliases = ["run/run-a-generator/register"]
 title = "Register"
-description = "How to register your Generator on the Shinzo Network: the assertion step, the on-chain registration, and backing up your node identity key."
+description = "How to register your Generator on the Shinzo Network: the app registration flow, validator fields, and backing up your node identity key."
 +++
 
 To participate in the Shinzo Network, you must register your node. Registration identifies and authenticates your node so it can replicate data for the network.
 
 ## Prerequisites
 
-Running the Generator client only requires an execution node (see [Install](/run/ethereum/generator/install)). To register a Generator client, however, you must be an active, bonded chain validator. Registration includes an [assertion](/reference/components/outpost#validator-assertions) step that ties your generator's operator key to your validator identity. If you are not a validator, you can still run the client, but your node will not be recognized by the network.
+Running the Generator client only requires an execution node (see [Install](/run/ethereum/generator/install)). To register a Generator client, however, you must be an active, bonded chain validator. The app handles the validator assertion together with registration, tying your Generator's operator key to your validator identity without a separate assertion form. If you are not a validator, you can still run the client, but your node will not be recognized by the network.
 
 The validator only establishes your identity. It doesn't have to be related to the execution node your Generator reads from, so the two can run on different machines in different regions.
 
@@ -18,6 +18,7 @@ Before you start, have the items in [Registration requirements](/run/ethereum/ge
 - Your validator's consensus public key. 
 - Your validator's withdrawal address
 - A browser wallet to sign the on-chain registration transaction.
+- Your node's name, website, email, and social media link. These profile details will be public on the [Generators page](https://app.shinzo.network/generators).
 
 ## Register your Generator
 
@@ -29,41 +30,29 @@ Before you start, have the items in [Registration requirements](/run/ethereum/ge
    - Currency symbol: `SHNZ`
 
    You need a small amount of SHNZ to cover the registration transaction fee. Get testnet SHNZ from the [faucet](https://faucet.shinzo.network/).
-1. Open the [Technical Registry](https://registration.shinzo.network/) and connect your wallet using the button in the top-right corner.
+1. Open the [Shinzo app](https://app.shinzo.network/) and connect your wallet.
+1. Start registration and select **Generator**. The app handles the assertion and registration in one flow; you do not need to submit an assertion separately or copy a signed assertion payload between forms.
+1. Select the source chain your Generator monitors and complete the validator fields using the guidance below.
+1. Provide your running Generator's node public key, ownership signature, and connection string as requested by the app. These identify your actual node and must not be replaced with example values.
+1. Enter your node's **name**, **website**, **email**, and **social media link**. Use contact information you intend to publish: these details appear on the [Generators page](https://app.shinzo.network/generators).
+1. Review the details, submit registration, and follow the app's signing prompts. Confirm the registration transaction in your wallet and wait for confirmation on ShinzoHub.
 
-    {% <admonition type="info"> %}
-    The Technical Registry is hosted at [registration.shinzo.network](https://registration.shinzo.network/). If your node is on a private network or you'd rather use the registration app bundled with the Generator client, it's also served locally at `http://localhost:8080/registration-app`. For a remote node, use SSH local port forwarding to reach it: run `ssh -L 8080:localhost:8080 user@your-node-ip` on your local machine, then open `http://localhost:8080/registration-app` in your browser.
-    {% </admonition> %}
+### Validator public keys and withdrawal address
 
-1. From the Technical Registry homepage, click **Register as Generator** to start the two-step registration flow.
+The validator fields describe your source-chain validator, not your Generator's node identity:
 
-### Assertion
+- **Validator public keys**: For Ethereum, use your validator's BLS consensus public key. This is different from your Generator's node public key and your wallet address. See [Consensus public key](/reference/components/outpost#consensus-public-key) for lookup guidance.
+- **Withdrawal address**: For Ethereum, use the address configured to receive your validator's withdrawals. This is an address, not a private key or seed phrase. It is separate from the operator wallet you connect to register the Generator.
 
-The Assertion step ties your validator identity to your generator's operator key so ShinzoHub knows who you are. You'll need to provide:
+For other source chains, validator identities and withdrawal mechanisms can differ. Do not paste unrelated Ethereum credentials into a non-Ethereum registration. If you do not have a value for either field, use the app's **If you don't have it, use an example value** button for that field to continue through the form. Prefer your actual validator information when it is available and accepted by the form.
 
-- **Consensus public key**: The consensus public key of the validator you're registering (see [Consensus public key](/reference/components/outpost#consensus-public-key)).
-- **Withdrawal address**: The withdrawal address for your validator on the source chain.
-- **Source chain**: The blockchain your generator monitors (see [shinzo.network/chains](https://shinzo.network/chains) for supported chains).
+Example values let you pass the form; they do not prove validator ownership or establish eligibility for a source chain. If you are unsure which real credentials apply, confirm them with [Shinzo support](https://discord.shinzo.network/). Always use your real Generator identity, connection string, and source chain for the node details.
 
-On the current testnet, the assertion goes through an admin-key approval flow rather than a smart contract. Your connected wallet address gets recorded as the generator's operator and payout address. The withdrawal-key signature and on-chain validator-status check described in [Validator assertions](/reference/components/outpost#validator-assertions) are part of the planned contract-based flow and aren't live on testnet yet.
-
-Click **Sign & Submit** to submit the assertion.
-
-### Registration (register on-chain)
-
-The Registration step records your generator on-chain. You'll need to provide:
-
-- **Signed message**: The signed payload generated during the Assertion step.
-- **Public key**: The public key that identifies your generator node.
-- **Signed public key message**: A signature proving ownership of the public key.
-- **Connection string**: The endpoint operators and hosts will use to connect to your generator node.
-- **Source chain**: Confirm the chain your generator node is monitoring.
-
-After completing all required fields, click **Register** and confirm the transaction in your wallet. Once the transaction is confirmed, your generator is registered on-chain.
+On the current testnet, the app handles assertions through an admin-key approval flow. Your connected wallet is the operator and payout address. The withdrawal-key signature and on-chain validator-status check described in [Validator assertions](/reference/components/outpost#validator-assertions) belong to the planned contract-based flow.
 
 ## Confirm your registration
 
-Return to the Registry homepage. Your generator should now appear in the **Registered Generators** table, along with its address, DID, chain, connection string and status. Your Generator is now registered and authorized to participate in the Shinzo Network.
+Open the [Generators page](https://app.shinzo.network/generators) and find your node. Check its public profile, DID, source chain, connection string, and status against your deployment. If it appears offline, check that its public health endpoint on port `8080` is reachable.
 
 ## Back up your node identity key
 

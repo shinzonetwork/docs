@@ -352,8 +352,8 @@ To participate in the Shinzo Network, you must register your Host. Registration 
   - Currency symbol: `SHNZ`
 
   You need a small amount of SHNZ for the registration transaction fee. Get testnet SHNZ from the [faucet](https://faucet.shinzo.network/).
-1. Open the [Registration app](https://registration.shinzo.network/) and connect your wallet. If your Host is on a private network, the Host client also serves a local registration app at `http://localhost:8080/registration-app`; use SSH port forwarding to reach a remote node.
-1. On the registration page, click **Register** and select **Host** as your role to complete the process.
+1. Open the [Registration app](https://app.shinzo.network/) and connect your wallet. You can also open `/registration-app` on your Host as an entry point to the hosted app; see [Host registration](/run/ethereum/host/register/#open-registration-from-your-host) for remote access instructions.
+1. On the registration page, click **Register** and select **Host** as your role. Provide the requested node identity and connection details, plus your node's name, website, email, and social media link. These profile details are public on the [Hosts page](https://app.shinzo.network/hosts).
 1. Submit your registration, then confirm the transaction in MetaMask. You should see a successful registration notification.
 
 ### Register with the CLI (Option B)

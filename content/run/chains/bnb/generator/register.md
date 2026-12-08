@@ -32,35 +32,27 @@ Configure your browser wallet with the following network details:
 
 Get testnet SHNZ from the [faucet](https://faucet.shinzo.network/) to cover the registration transaction fee.
 
-**Step 3: Open the Technical Registry**
+**Step 3: Open the Shinzo app**
 
-Open the [Shinzo Technical Registry](https://registration.shinzo.network/) and connect your browser wallet.
+Open the [Shinzo app](https://app.shinzo.network/), connect your browser wallet, and start registration as a **Generator**. The app combines assertion and registration; there is no separate assertion form or signed payload to copy between steps.
 
-{% <admonition type="info"> %}
-The Technical Registry is hosted at [registration.shinzo.network](https://registration.shinzo.network/). If your node is on a private network or you'd rather use the registration app bundled with the Generator client, it's also served locally at `http://localhost:8080/registration-app`. For a remote node, use SSH local port forwarding to reach it: run `ssh -L 8080:localhost:8080 user@your-node-ip` on your local machine, then open `http://localhost:8080/registration-app` in your browser.
-{% </admonition> %}
+**Step 4: Complete your node and validator details**
 
-Select **Register as Generator** to begin registration.
+If **BSC Mainnet** is offered for your operator account, select it as the source chain. If it is not offered, request the current onboarding process from the Shinzo team.
 
-**Step 4: Complete the validator assertion**
+Provide your running Generator's node public key, ownership signature, and connection string as requested by the app. Enter your node's **name**, **website**, **email**, and **social media link**. These profile details will be public on the [Generators page](https://app.shinzo.network/generators).
 
-If BSC Mainnet is offered for your operator account, select it as the source chain and provide the BSC validator information requested by the Registry. If it is not offered, stop here and request the current eligibility process from the Shinzo team.
+The **Validator public keys** and **Withdrawal address** fields refer to source-chain validator information. BSC validator identification is chain-specific; do not substitute unrelated Ethereum consensus keys or withdrawal credentials. If you do not have a value, use **If you don't have it, use an example value** for that field to continue. Example values let you pass the form but do not prove validator ownership or confirm BSC eligibility. Confirm the accepted real credentials with [Shinzo support](https://discord.shinzo.network/). See the [validator field guidance](/run/ethereum/generator/register/#validator-public-keys-and-withdrawal-address) for the distinction between validator credentials and node identity.
 
-The assertion associates the Generator operator with a validator identity. On the current testnet, assertions use an administrative approval flow; automated on-chain validator verification is not yet active. Follow the fields and prompts displayed in the Registry, then select **Sign & Submit**.
-
-{% <admonition type="warning"> %}
-Do not use Ethereum validator withdrawal credentials or Ethereum consensus public keys for a BSC registration. BSC validator identification is chain-specific.
-{% </admonition> %}
+Always use your actual Generator node identity, connection string, and source chain, even when using examples for the validator fields.
 
 **Step 5: Register on ShinzoHub**
 
-Complete the registration form using the information produced by the assertion and your running Generator, including its node public key, ownership signature, connection string, and **BSC Mainnet** as the source chain.
-
-Select **Register** and confirm the transaction in your browser wallet. Wait for the transaction to be confirmed on ShinzoHub.
+Review your details, submit registration, and follow the app's signing prompts. Confirm the registration transaction in your browser wallet and wait for confirmation on ShinzoHub.
 
 ## Confirm Your Registration
 
-Return to the Technical Registry homepage and locate your Generator in the **Registered Generators** table. Check that the displayed source chain, node identity, connection string and status match your deployment.
+Find your node on the [Generators page](https://app.shinzo.network/generators). Check that its public profile, source chain, node identity, connection string, and status match your deployment.
 
 If the Generator appears offline, verify that it is running and that the public health endpoint on port `8080` is reachable.
 
