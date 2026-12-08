@@ -64,3 +64,7 @@ Shinzo testnet registration is open.
 1. **Your validator's consensus public key.** The key type, format, and lookup tooling are chain-specific. See [Consensus public key](/reference/components/outpost#consensus-public-key) for how to retrieve it on your chain. It is not your withdrawal address or an account address.
 1. **Your validator's withdrawal address.** This is included in the assertion to identify your validator. On the current testnet you only need the address itself (the assertion is admin-key-approved). The planned contract-based flow will require the withdrawal key to sign the assertion. See [Validator assertions](/reference/components/outpost#validator-assertions) for the full flow.
 1. **A browser wallet** to sign the on-chain registration transaction.
+
+The [Shinzo app](https://app.shinzo.network/) handles assertion and registration together. Have your node public key, ownership signature, connection string, and public profile details (name, website, email, and social media link) ready as well. Profile details appear on the [Generators page](https://app.shinzo.network/generators).
+
+If you do not have a validator public key or withdrawal address, the app offers **If you don't have it, use an example value** for those fields. This allows you to continue through the form; it does not prove validator ownership or change chain eligibility requirements. See [validator field guidance](/run/ethereum/generator/register/#validator-public-keys-and-withdrawal-address), especially when registering for a non-Ethereum chain.

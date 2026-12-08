@@ -35,11 +35,11 @@ Add the Shinzo Testnet to your browser wallet with the following values:
 
 ## Register with the hosted app
 
-Use the hosted [Registration app](https://registration.shinzo.network/) for a Host reachable from the public internet. You do not need an SSH tunnel to open the app, but the Host's health endpoint still needs to be publicly reachable.
+Use the hosted [Registration app](https://app.shinzo.network/) for a Host reachable from the public internet. You do not need an SSH tunnel to open the app, but the Host's health endpoint still needs to be publicly reachable.
 
 1. Start your Host client with the health/registration port published (`-p 8080:8080`) and open inbound TCP `8080` in your firewall. The Host exposes health and registration endpoints on port `8080`. The public Hosts dashboard probes `http://<your-server-ip>:8080/health` to decide whether your Host shows as online. If `8080` isn't reachable from the internet, your Host client shows as offline even while it's running fine.
-1. Open the [Registration app](https://registration.shinzo.network/) and select **Connect** to connect your wallet.
-1. Choose **Host** as the role and fill in the requested details.
+1. Open the [Registration app](https://app.shinzo.network/) and select **Connect** to connect your wallet.
+1. Choose **Host** as the role and provide your node's public key, ownership signature, and connection string as requested. Enter its **name**, **website**, **email**, and **social media link**. These profile details will be public on the [Hosts page](https://app.shinzo.network/hosts), so use contact information you intend to publish.
 1. Submit your registration and confirm the transaction in your browser wallet. You should see a successful registration notification.
 
 ## Open registration from your Host
@@ -55,10 +55,14 @@ The Host exposes `/registration-app` on port `8080` as an entry point to registr
     1. Open `http://localhost:8080/registration-app` in your browser.
     {% </admonition> %}
 
-1. Click **Register as Host** and fill out all the details.
+1. Complete the Host registration flow described [above](#register-with-the-hosted-app), including the node identity, connection string, and public profile details.
 1. Submit your registration and confirm the transaction in your browser wallet. You should see a successful registration notification.
 
 An SSH tunnel gives your browser access to the Host's local endpoint. It does not make a private Host publicly reachable by the dashboard or applications.
+
+## Confirm your registration
+
+Find your node on the [Hosts page](https://app.shinzo.network/hosts). Check its public profile, node identity, connection string, and status against your deployment.
 
 ## Check status after changing chains
 
