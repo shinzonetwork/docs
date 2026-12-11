@@ -6,9 +6,8 @@
    Register: a developer portal a bank's engineering team would trust. Quiet
    paper-white surfaces, ink text, hairline borders, soft elevation, and the
    Shinzo red reserved as an accent (links, active states, key markers) — never
-   as wallpaper. Headings are Inter; display titles and the homepage hero use
-   Source Serif 4 for an editorial, "City of London" gravity. Monospace is
-   confined to code and literal data (JetBrains Mono).
+   as wallpaper. Prose, navigation, and section headings use Inter; page
+   titles, the homepage hero, numerals, code, and data use Geist Mono.
 
    Theme variables: light defaults live on :root; the [data-theme="dark"]
    block overrides them. A tiny inline script in <head> sets data-theme
@@ -36,9 +35,9 @@
   --spacing-horizontal: 1.75rem;
 
   // Typography
-  --font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-family-display: "Source Serif 4", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-family-monospace: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-family-base: "Shinzo Numerals", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-monospace: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-family-display: var(--font-family-monospace);
   --heading-font-family: var(--font-family-base);
   --heading-font-weight: 600;
   --heading-line-height: 1.25;
@@ -704,22 +703,36 @@ a.menu__link--category:hover {
 }
 
 /* ==========================================================================
-   Prose — the reading surface. Page titles in serif; body links red with a
+   Prose — the reading surface. Page titles in Geist Mono; body links red with a
    subtle underline; tables with quiet header bands; generous measure.
    ========================================================================== */
+// Run landing and chain pages render titles without a .doc-header wrapper.
+// Match its 20px gap; wrapped titles already receive that space from the row.
+.section-run .markdown > .doc-title {
+  margin-bottom: 1.25rem;
+}
+
 .markdown {
   h1:first-child,
   .doc-title {
     font-family: var(--font-family-display);
     font-size: 2.375rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.035em;
     line-height: 1.15;
   }
 
-  // The page title (from front-matter) sits above the content.
-  .doc-title {
+  // The page title (from front-matter) and the "Copy page for AI" button
+  // share one row; the row carries the bottom margin, not the title.
+  .doc-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     margin: 0 0 1.25rem;
+  }
+
+  .doc-title {
+    margin: 0;
   }
 
   // Lead text: the front-matter `description`, rendered above the body copy.
@@ -857,9 +870,23 @@ a.menu__link--category:hover {
   }
 }
 
+/* Literal data, dates, and numbered markers share the numeric typeface. */
+pre,
+code,
+kbd,
+samp,
+data,
+time,
+.data-value,
+.footnote-reference,
+.footnote-definition-label,
+.markdown ol > li::marker {
+  font-family: var(--font-family-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Inline + block code */
 code {
-  font-family: var(--font-family-monospace);
   font-size: var(--code-font-size);
 }
 
@@ -939,6 +966,36 @@ pre {
 .code-block-wrapper:hover .copy-code-button,
 .copy-code-button--copied {
   opacity: 1;
+}
+
+/* "Copy page for AI" button (in .doc-header, beside the page title) */
+.copy-page-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0.28rem 0.6rem;
+  font-family: var(--font-family-base);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--foreground-muted);
+  background: var(--surface-raised);
+  border: 1px solid var(--szo-border);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: var(--foreground);
+    border-color: var(--szo-border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  &--copied {
+    color: var(--color-primary);
+  }
 }
 
 @media (hover: none) {
@@ -1542,7 +1599,7 @@ pre {
 }
 
 /* ==========================================================================
-   Homepage — an institutional product portal: serif display headline, quiet
+   Homepage — an institutional product portal: monospace display headline, quiet
    intro, and three track cards that read like product entry points rather
    than hackathon signposts.
    ========================================================================== */
@@ -1567,8 +1624,8 @@ pre {
 .hero__title {
   font-family: var(--font-family-display);
   font-size: 2.75rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: -0.035em;
   line-height: 1.12;
   color: var(--foreground);
   margin: 0 0 1.1rem;

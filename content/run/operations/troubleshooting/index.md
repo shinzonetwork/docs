@@ -7,7 +7,7 @@ description = "Common errors, troubleshooting steps, and frequently asked questi
 
 ## Generator client
 
-The execution-node and JSON-RPC examples below describe the EVM adapter. TRON uses HTTP wallet APIs; see [TRON installation](/run/tron/generator/install/) and [data model](/run/tron/data-model/) for its API and collection names. Host configuration is shared across source chains.
+The execution-node and JSON-RPC examples below describe the EVM adapter. TRON uses HTTP wallet APIs; see [TRON installation](/run/tron/generator/install/) and [data model](/run/tron/data-model/) for its API and collection names. The Host examples below apply to supported EVM chains in full mode.
 
 ### What is the GitHub link for the Shinzo Generator client?
 
@@ -121,7 +121,7 @@ No. You need at least one reachable Generator for each chain you configure, but 
 
 ### Can I connect my Host client to my own Generator client?
 
-Yes. Configure its HTTP and P2P connections under the appropriate chain entry. This example uses Ethereum; use `Tron__Mainnet` for TRON or `BSC__Mainnet` for BSC:
+Yes. Configure its HTTP and P2P connections under the appropriate chain entry. This example uses Ethereum; use `BSC__Mainnet` for BSC:
 
 ```yaml
 chains:

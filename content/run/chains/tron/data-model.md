@@ -9,6 +9,8 @@ chain = "tron"
 heading = "Data model & examples"
 +++
 
+This page describes the full-mode Generator schema. This release also adds [Generator tokens mode](../#generator-tokens-mode), which produces signed token-supply and configured-wallet balance readings. The full-mode queries below do not describe that token-evidence schema.
+
 ## Collection namespace
 
 Use `Tron__Mainnet__Block`, `Tron__Mainnet__Transaction`, and `Tron__Mainnet__InternalTransfer` for TRON primitives. Event logs are stored in `Tron__Mainnet__Log`. Block signatures and snapshot signatures use the same prefix. See the [primitive reference](/reference/data-model/primitives/) for shared field definitions.
@@ -46,8 +48,10 @@ Use addresses and event signatures from the TRON contracts you are querying. Ins
 
 ## Host collections
 
-The same multi-chain Host client is used across source chains. Its current [collection subscriptions](https://github.com/shinzonetwork/shinzo-host-client/blob/main/pkg/chain/chain.go) include Block, Transaction, Log, AccessListEntry and BlockSignature, but omit InternalTransfer. Fetching a TRON schema does not add that missing subscription. Query the Generator directly for InternalTransfer data; do not assume the Host replicates every TRON collection.
+The Host rejects the TRON full-mode schema: its required EVM tables include `AccessListEntry`, which TRON does not define. The examples above are for querying the Generator directly, not a Host. See [Host compatibility](../host/prerequisites/).
+
+The merged tokens-mode work serves token evidence, not these full-mode blocks, transactions and logs. That setup will be documented separately.
 
 ## Retention and schema
 
-A block count is not a portable duration across chains. TRON's 3-second block time means 1,000 blocks spans approximately 50 minutes. Check the actual retention settings on your Generator and Host. Query the Generator's authenticated `/api/v1/schema` endpoint for the schema used by your deployment; do not infer a schema from a human-facing chain label.
+A block count is not a portable duration across chains. TRON's 3-second block time means 1,000 blocks spans approximately 50 minutes. Check the actual retention settings on your Generator. Query the Generator's authenticated `/api/v1/schema` endpoint for the schema used by your deployment; do not infer a schema from a human-facing chain label.

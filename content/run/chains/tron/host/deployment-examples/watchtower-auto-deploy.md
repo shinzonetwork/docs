@@ -1,13 +1,13 @@
 +++
 path = "run/tron/host/deployment-examples/watchtower-auto-deploy"
-title = "Watchtower auto-deploy"
-description = "Auto-deploy published multi-chain Host releases with Watchtower while preserving the mounted configuration and identity."
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
 template = "chain-page.html"
 in_search_index = false
 [extra]
 chain = "tron"
 product = "host"
-task = "deployment-examples/watchtower-auto-deploy"
-shared_page = "run/operations/watchtower-auto-deploy/index.md"
+task = "prerequisites"
 mermaid = true
+shared_page = "run/chains/tron/host/prerequisites.md"
 +++

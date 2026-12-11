@@ -17,7 +17,7 @@ The top-level `chains` list defines every chain the Host serves. Without this ke
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prefix` | string | yes | Must match the Generator's chain prefix exactly, including case, for example `Ethereum__Mainnet`, `BSC__Mainnet`, or `Tron__Mainnet`. Collection coverage depends on the Host implementation; see [TRON Host collections](/run/tron/data-model/#host-collections). |
+| `prefix` | string | yes | Must match the Generator's chain prefix exactly, including case, for example `Ethereum__Mainnet` or `BSC__Mainnet`. |
 | `generators` | object array | yes | Generators supplying this chain's schema and P2P data. Schema endpoints are tried in order. |
 | `generators[].url` | string | yes | Generator HTTP API base URL, for example `http://<generator-ip>:8080`. Used to retrieve the chain schema. |
 | `generators[].peer` | string | yes | Full Generator P2P multiaddr, including IP or hostname, TCP port and peer ID. The Host dials this address for data. |

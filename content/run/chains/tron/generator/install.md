@@ -10,11 +10,13 @@ product = "generator"
 task = "install"
 +++
 
-A Generator is the entry point for chain data in Shinzo. It runs as a sidecar next to a TRON node, reads blocks, transactions, logs and internal transfers over HTTP wallet APIs and stores them in its embedded DefraDB as signed documents. Hosts receive their subscribed collections over P2P and serve them to applications; see [Host collection coverage](../../data-model/#host-collections).
+A Generator is the entry point for chain data in Shinzo. It runs as a sidecar next to a TRON node, reads blocks, transactions, logs and internal transfers over HTTP wallet APIs and stores them in its embedded DefraDB as signed documents. The current Host rejects this full-mode schema; see [Host compatibility](../../host/prerequisites/).
 
-TRON uses a dedicated adapter that speaks plain HTTP JSON against the `/wallet/*` and `/walletsolidity/*` endpoints. The Generator uses the [TRON configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yml) that defines chain ID (728126428), storage paths, pruning settings and resource limits for TRON Mainnet. Every chain setting and node URL you use must point to TRON Mainnet.
+TRON uses a dedicated adapter that speaks plain HTTP JSON against the `/wallet/*` and `/walletsolidity/*` endpoints. The Generator uses the [TRON configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yaml) that defines chain ID (728126428), storage paths, pruning settings and resource limits for TRON Mainnet. Every chain setting and node URL you use must point to TRON Mainnet.
 
-This page covers installing and configuring a Generator for TRON Mainnet using Docker or building from source, and verifying that it is successfully indexing blocks.
+This page covers installing and configuring a full-mode Generator for TRON Mainnet using Docker or building from source, and verifying that it is successfully indexing blocks.
+
+This release also adds **tokens mode** (`chain.mode: tokens`) for signed token-supply and configured-wallet balance readings, merged in [Generator #565](https://github.com/shinzonetwork/shinzo-generator-client/pull/565). The commands below use the full-mode configuration; follow [Enable tokens mode](#enable-tokens-mode) to configure token readings instead.
 
 ## What You Will Need
 
@@ -36,7 +38,7 @@ Use the TRON adapter image. Its default command starts the TRON binary with the 
 docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-latest
 ```
 
-The [Dockerfile](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/Dockerfile) copies `config/config_tron.yml` to `/app/config/config.yaml` in the TRON image. The default command loads that file.
+The [Dockerfile](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/Dockerfile) copies `config/config_tron.yaml` to `/app/config/config.yaml` in the TRON image. The default command loads that file.
 
 **Step 2: Gather Your TRON Node Connection Details**
 
@@ -84,7 +86,7 @@ docker run -d \
 * Replace `<YOUR_TRONGRID_API_KEY>` with your TronGrid API key. Leave empty for unauthenticated endpoints.
 * Replace `<YOUR_KEYRING_SECRET>` with a secure secret for the Generator DefraDB keyring.
 * `INDEXER_START_HEIGHT=0` automatically selects a starting block near the current chain tip.
-* Set `<YOUR_SCHEMA_TOKEN>` as `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` on the Host. Without a configured `SCHEMA_API_KEYS` token, the Generator rejects schema requests.
+* `<YOUR_SCHEMA_TOKEN>` authenticates requests to the Generator schema endpoint. Providing a token does not make the full-mode TRON schema compatible with the Host.
 * The mounted `.defra-tron` store and sibling `keys` directory preserve data and identity across container replacement. Keep both mounts and the same keyring secret.
 * The memory settings assume a 16 GB allocation; scale the client resource budgets and memory limits together.
 
@@ -153,7 +155,76 @@ Start the Generator with the TRON Mainnet configuration:
 mise run tron-start
 ```
 
-`mise run tron-start` loads `.env` and invokes `./bin/block_poster_tron --config ./config/config_tron.yml`. This selects the TRON configuration and `.defra-tron/` storage directory; identity keys live in the sibling `keys/` directory.
+`mise run tron-start` loads `.env` and invokes `./bin/block_poster_tron --config ./config/config_tron.yaml`. This selects the TRON configuration and `.defra-tron/` storage directory; identity keys live in the sibling `keys/` directory.
+
+## Enable tokens mode
+
+Tokens mode produces signed token-supply and configured-wallet balance readings. Start with the complete [TRON configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_tron.yaml) and update the following fields in their existing sections. This is a configuration excerpt, not a replacement for the whole file; do not append duplicate YAML sections.
+
+```yaml
+chain:
+  name: "Tron"
+  network: "Mainnet"
+  chain_id: 728126428
+  adapter: "tron"
+  mode: "tokens"
+  tokens:
+    - address: "a614f803b6fd780986a42c78ec9c7f77e6ded13c"
+      wallets: [] # Add wallet addresses here to capture their balances too.
+  state_capture_interval: 1
+  finalized_poll_interval_ms: 1000
+
+tron:
+  grpc_url: "https://<YOUR_SOLIDITY_GRPC_HOST>:<PORT>"
+
+defradb:
+  p2p:
+    accept_incoming: false
+
+indexer:
+  start_height: <RECENT_FINALIZED_BLOCK_HEIGHT>
+  concurrent_blocks: 1
+
+pruner:
+  max_blocks: 1000
+
+snapshot:
+  enabled: false
+```
+
+Replace the gRPC endpoint and block-height placeholder before starting. Use a recent finalized Mainnet block number greater than zero. Keep the FullNode and SolidityNode HTTP settings from the full configuration; tokens mode also needs a SolidityNode gRPC endpoint. Use `https://` for TLS or `http://` for an endpoint without TLS.
+
+Token contract and wallet addresses must be **20 bytes of hex (40 hex characters), without TRON's `41` prefix**, rather than Base58 addresses. Replace the example token address with the contract you want to track. Add wallet addresses to `wallets` to include their balances; every Generator for the same chain must configure the same wallet list.
+
+Before starting, check these requirements:
+
+- `chain.state_capture_interval` must be at least `1`; the example requests readings every block.
+- `snapshot.enabled` must be `false`, and `defradb.p2p.accept_incoming` must be `false`.
+- `indexer.start_height` must be greater than `0`.
+- `pruner.max_blocks` must be at least twice `indexer.concurrent_blocks`.
+- The node identity key must be **secp256k1**. An existing identity with another key type will prevent tokens-mode startup; changing the keyring secret does not convert it.
+
+Environment variables override YAML. Remove `INDEXER_START_HEIGHT=0` from the Docker command or source `.env` above so the configured height takes effect. Also remove or update any overrides that conflict with the settings above, including `CHAIN_MODE`. Keep `CHAIN_TOKENS` unset when configuring tokens and wallets in YAML: it replaces the token list and is rejected when the YAML list contains wallets.
+
+If the gRPC provider requires an API key, set `TRON_GRPC_API_KEY` in the container environment or source `.env`. The HTTP `TRON_API_KEY` is not sent to gRPC. Both use the header name configured by `TRON_API_KEY_TYPE` (default `TRON-PRO-API-KEY`). You can also set the gRPC URL through `TRON_GRPC_URL`.
+
+### Load the tokens-mode configuration
+
+**Docker:** Save the complete edited configuration as `config_tron.yaml` in your current directory. Add this bind mount to the Docker command above, before the image name, and remove its `-e INDEXER_START_HEIGHT=0` line:
+
+```bash
+  -v "$(pwd)/config_tron.yaml:/app/config/config.yaml:ro" \
+```
+
+If required, also add `-e TRON_GRPC_API_KEY="<YOUR_GRPC_API_KEY>"` before the image name. The default container command loads `/app/config/config.yaml`. Recreate an existing container to apply the updated command, preserving its data and identity mounts and keyring secret.
+
+**Source:** Edit `config/config_tron.yaml`, remove `INDEXER_START_HEIGHT=0` from `.env`, and run `mise run tron-start`. The task loads this configuration and the remaining `.env` settings.
+
+### Reading availability
+
+A TRON node can answer contract reads only for its newest finalized block. A block indexed after that point has no token reading; historical indexing does not backfill these readings. Keep the gRPC endpoint close to the HTTP wallet API's height: if it trails by more than `indexer.concurrent_blocks`, nearly every reading can be missed. `chain.finalized_poll_interval_ms` controls polling of the finalized height; unset or `0` defaults to `1000` milliseconds.
+
+The full-mode GraphQL examples below do not verify token evidence. This section configures the Generator only; TRON Host status remains [Compatibility not validated](../../host/prerequisites/), pending a validated Host tokens-mode guide.
 
 ## Do you need an API key?
 
@@ -175,12 +246,12 @@ The following ports must be available on the machine. Ports 8080 and 9171 requir
 | Port | Service | Public Access | Purpose |
 | --- | --- | --- | --- |
 | <code class="port-number">8080</code> | Health, metrics, and registration | Required | Exposes `/health`, `/metrics`, and `/registration`. The Shinzo dashboard uses `http://<your-server-ip>:8080/health` to monitor Generator availability. If unreachable, the Generator may appear offline even when running. |
-| <code class="port-number">9171</code> | DefraDB P2P | Required | Enables Hosts to connect to the Generator and receive indexed blockchain data. |
+| <code class="port-number">9171</code> | DefraDB P2P | Required | P2P endpoint for compatible replication clients. The current Host rejects the TRON full-mode schema. |
 | <code class="port-number">9181</code> | DefraDB GraphQL API | Not required | Provides access to the local database. Bind to `127.0.0.1` only to prevent unauthorized access. |
 
 Exposing port `8080` directly makes all endpoints on that port publicly accessible, not just `/health`. To restrict access, configure a reverse proxy such as nginx to expose only the required endpoints.
 
-## Verify indexing
+## Verify full-mode indexing
 
 After startup, check the health endpoint and logs:
 

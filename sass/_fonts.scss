@@ -1,4 +1,14 @@
-// Typography: institutional register.
-//   - Inter: UI chrome, body prose, navigation, headings.
-//   - JetBrains Mono: code and literal data only.
-@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+// Inter for prose, navigation, and section headings; Geist Mono for page
+// titles, numerals, code, and data values.
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..700&family=Inter:wght@400;500;600;700&display=swap");
+
+// Reuse Geist Mono's Latin webfont for digits within otherwise Inter text.
+// A restricted character range avoids changing markup or copyable content.
+@font-face {
+  font-family: "Shinzo Numerals";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/geistmono/v6/or3nQ6H-1_WfwkMZI_qYFrcdmg.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}

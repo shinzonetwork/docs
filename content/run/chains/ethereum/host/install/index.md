@@ -21,7 +21,7 @@ There are two ways to install: [Docker](#use-docker) (recommended) or [build fro
 
 ## Use Docker
 
-A Host can serve one or several chains from the same process. Use the same `multichain-latest` Docker image for every supported chain; there is no separate TRON Host image. Before starting the container, set `DEFRA_KEYRING_SECRET` and add each chain’s prefix, Generator HTTP URL, and P2P address to `config.yaml`.
+A Host can serve one or several chains from the same process. Use the same `multichain-latest` Docker image for every supported chain. Before starting the container, set `DEFRA_KEYRING_SECRET` and add each chain’s prefix, Generator HTTP URL, and P2P address to `config.yaml`.
 
 1. Pull the image:
 
@@ -49,8 +49,6 @@ A Host can serve one or several chains from the same process. Use the same `mult
             peer: /ip4/<bsc-generator-ip>/tcp/9171/p2p/<bsc-generator-peer-id>
         # max_blocks: 1000  # Optional retention limit for this chain
     ```
-
-    For TRON, use `Tron__Mainnet` with your TRON Generator's HTTP URL and peer address. Add that entry alongside existing chains, or keep only it for a single-chain deployment. The [TRON data model](/run/tron/data-model/#host-collections) documents the collections currently subscribed by the Host.
 
     Each `prefix` must match the Generator's chain exactly, including case. `url` is the Generator's HTTP API base URL; `peer` is its P2P multiaddr. Use the ports exposed by your Generator, which may differ from this example. The optional `max_blocks` overrides `pruner.max_blocks` for that chain.
 
@@ -250,7 +248,7 @@ Removing a chain stops its subscription after restart but leaves its stored data
 
 A stock Host client sends no CORS headers and it never passes any allowed origins to the embedded DefraDB. Cross-origin browser requests to your Host client will fail unless a reverse proxy in front adds the headers. `curl` requests works either way, so this only shows up in the browser. You only need it when a browser app queries your Host client directly, for example an [Explorer](https://explorer.shinzo.network/shinzohub) pointed at your endpoint.
 
-Server-to-server traffic is unaffected. The Shinzo network explorer and the registration app probe registered Host clients from the server side, and the registration flow is a redirect from your client's `/registration-app` endpoint to `registration.shinzo.network`, so neither needs CORS on your Host.
+Server-to-server traffic is unaffected. The Shinzo network explorer and the registration app probe registered Host clients from the server side, and the registration flow is a redirect from your client's `/registration-app` endpoint to the hosted registration app, so neither needs CORS on your Host.
 
 To serve a browser app, put a reverse proxy in front (the [prod VM example](/run/ethereum/host/deployment-examples/prod-vm-nginx-tls/) has a complete nginx config) and allow:
 

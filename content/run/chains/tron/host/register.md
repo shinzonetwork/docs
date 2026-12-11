@@ -1,13 +1,13 @@
 +++
 path = "run/tron/host/register"
 aliases = ["run/chains/tron/mainnet/host/register"]
-title = "Register"
-description = "Check your Host's configured chains and register it with ShinzoHub so it can serve Views publicly."
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
 template = "chain-page.html"
 in_search_index = false
 [extra]
 chain = "tron"
 product = "host"
-task = "register"
-shared_page = "run/chains/ethereum/host/register/index.md"
+task = "prerequisites"
+shared_page = "run/chains/tron/host/prerequisites.md"
 +++

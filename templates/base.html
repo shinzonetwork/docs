@@ -62,15 +62,15 @@
     gtag('config', '{{ config.extra.google_analytics_id }}');
   </script>
 </head>
-<body>
+{%- if page %}{% set cur_path = page.path %}
+{%- elif section %}{% set cur_path = section.path %}
+{%- else %}{% set cur_path = "/" %}{% endif -%}
+<body{% if cur_path is starting_with(pat="/run/") %} class="section-run"{% endif %}>
 <div class="layout">
 
   {# Navbar #}
   {# Top-nav items and active-section highlighting are driven by
      config.extra.navbar (see components/navbar.html). #}
-  {%- if page %}{% set cur_path = page.path %}
-  {%- elif section %}{% set cur_path = section.path %}
-  {%- else %}{% set cur_path = "/" %}{% endif -%}
   <header class="navbar">
     <div class="navbar__inner">
       <button type="button" class="navbar__hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -132,6 +132,9 @@
 
 {# Copy-to-clipboard buttons on non-output code blocks #}
 <script src="/js/copy-code.js" defer></script>
+
+{# "Copy page for AI" button (docs pages only; no-ops elsewhere) #}
+<script src="/js/copy-page.js" defer></script>
 
 {# Tabbed code blocks ({{<tab />}} / {{<endtab />}} markers, grouped by tabs.js) #}
 <script src="/js/tabs.js" defer></script>

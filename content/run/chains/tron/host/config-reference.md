@@ -1,13 +1,13 @@
 +++
 path = "run/tron/host/config-reference"
 aliases = ["run/chains/tron/mainnet/host/config-reference"]
-title = "Config reference"
-description = "Shared Host configuration for chain connections, storage, filtering, snapshots and schema authentication."
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
 template = "chain-page.html"
 in_search_index = false
 [extra]
 chain = "tron"
 product = "host"
-task = "config-reference"
-shared_page = "run/chains/ethereum/host/config-reference/index.md"
+task = "prerequisites"
+shared_page = "run/chains/tron/host/prerequisites.md"
 +++

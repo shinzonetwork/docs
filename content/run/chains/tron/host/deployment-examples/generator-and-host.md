@@ -1,12 +1,12 @@
 +++
 path = "run/tron/host/deployment-examples/generator-and-host"
-title = "Generator and Host on one machine"
-description = "Connect a source-built Host to a Generator on the same machine without port conflicts."
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
 template = "chain-page.html"
 in_search_index = false
 [extra]
 chain = "tron"
 product = "host"
-task = "deployment-examples/generator-and-host"
-shared_page = "run/chains/ethereum/host/deployment-examples/generator-and-host/index.md"
+task = "prerequisites"
+shared_page = "run/chains/tron/host/prerequisites.md"
 +++

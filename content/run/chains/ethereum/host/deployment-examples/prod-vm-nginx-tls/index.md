@@ -361,7 +361,7 @@ curl -s -X POST https://api.shinzo.network/api/v0/graphql \
 - The `DEFRA_KEYRING_SECRET` env var uses the `DEFRA_` prefix. The Generator client uses `DEFRADB_KEYRING_SECRET` with the `DEFRADB_` prefix. If you are running both clients on the same VM, do not confuse the two env var names. See [environment variables](/run/ethereum/host/config-reference#environment-variables).
 - The shipped `config.yaml` includes several `shinzo.*` keys that are not in the `config.go` struct and are silently ignored: `wait_for_gaps`, `max_gap_size`, `batch_processing_enabled`, `batch_max_views_per_job`, `batch_query_cache_size`. They have been omitted from the config above. See [no-op keys](/run/ethereum/host/config-reference#no-op-keys).
 - The `logger.level` field in the shipped config is not in the `LoggerConfig` struct and has no effect. It has been omitted. See [logger](/run/ethereum/host/config-reference#logger).
-- Replace the example Generator URL and peer address with reachable endpoints for each configured chain. Keep snapshots disabled outside an Ethereum-only Host and event filtering disabled for multi-chain Hosts.
+- Replace the example Generator URL and peer address with reachable endpoints for each configured chain. Keep snapshots disabled outside an Ethereum-only Host and event filtering disabled for multi-chain Hosts. Check the [Generators list](https://app.shinzo.network/generators) for current peers.
 - The nginx CORS config restricts origins to `https://explorer.shinzo.network`. If you need to allow other origins, add them to the `map` block in the nginx config.
 - This example uses `multichain-latest`. For a pinned deployment, use an actual published `multichain-v…` release tag and keep it consistent across your deployment.
 

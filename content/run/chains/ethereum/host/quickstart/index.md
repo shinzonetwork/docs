@@ -5,7 +5,7 @@ title = "Quick Start"
 description = "Run a Shinzo Host to transform blockchain data into verifiable Views"
 +++
 
-Run the same multi-chain Host client for every source chain. One Host can serve several chains; the chain prefixes, Generator endpoints, and query collection names identify the data you want to serve.
+Use the multi-chain Host client for supported EVM chains in full mode. One Host can serve several chains; the chain prefixes, Generator endpoints, and query collection names identify the data you want to serve.
 
 ## Hardware recommendations
 
@@ -28,7 +28,7 @@ cd shinzo-host-client
 
 ### Configuration
 
-Edit `config/config.yaml` using the [shared installation guide](/run/ethereum/host/install/#use-docker). Keep its other settings and list every chain this Host will serve under `chains:`. Use `Ethereum__Mainnet`, `BSC__Mainnet`, or `Tron__Mainnet` as appropriate, with that chain's Generator HTTP URL and P2P multiaddr. Fetching a schema does not establish support for every collection; see [TRON Host collections](/run/tron/data-model/#host-collections).
+Edit `config/config.yaml` using the [shared installation guide](/run/ethereum/host/install/#use-docker). Keep its other settings and list every chain this Host will serve under `chains:`. Use `Ethereum__Mainnet` or `BSC__Mainnet` as appropriate, with that chain's Generator HTTP URL and P2P multiaddr.
 
 Set the identity secret and schema credential:
 
@@ -72,7 +72,7 @@ With the default API port, the Playground is at `http://localhost:9182`. Query t
 }
 ```
 
-For another chain, use its schema's collection name and fields. See [TRON query examples](/run/tron/data-model/) or [Query data](/build/how-to/query-data/).
+For another chain, use its schema's collection name and fields. See [Query data](/build/how-to/query-data/).
 
 ### Verify each configured chain
 
