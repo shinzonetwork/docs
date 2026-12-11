@@ -1,0 +1,13 @@
++++
+path = "run/tron/host/deployment-examples/gcp-local-ssd-raid0"
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
+template = "chain-page.html"
+in_search_index = false
+[extra]
+chain = "tron"
+product = "host"
+task = "prerequisites"
+mermaid = true
+shared_page = "run/chains/tron/host/prerequisites.md"
++++

@@ -1,54 +1,57 @@
 +++
-draft = true
 path = "run/tron/data-model"
 aliases = ["run/chains/tron/mainnet/data-model"]
-title = "Data model & examples \u2014 TRON Mainnet"
-description = "Inspect the TRON adapter\u2019s collections and avoid EVM-only assumptions."
+title = "Data model & examples — TRON Mainnet"
+description = "Query TRON Mainnet primitives using the exact source-network namespace."
 template = "chain-page.html"
 [extra]
 chain = "tron"
 heading = "Data model & examples"
 +++
 
-## Namespace and collections
+This page describes the full-mode Generator schema. This release also adds [Generator tokens mode](../#generator-tokens-mode), which produces signed token-supply and configured-wallet balance readings. The full-mode queries below do not describe that token-evidence schema.
 
-The reviewed integration uses **`Tron__Mainnet`**, with this exact capitalization. Its source schemas define Block, Transaction, Log, InternalTransfer, BlockSignature, and SnapshotSignature. They do **not** define an AccessListEntry collection.
+## Collection namespace
 
-[Schema source](https://github.com/shinzonetwork/shinzo-generator-client/blob/0df7592fcf1a18ce9fdcbe44da82d3afea9e074b/pkg/chains/tron/collections) is pinned to the same revision as the installation guide.
+Use `Tron__Mainnet__Block`, `Tron__Mainnet__Transaction`, and `Tron__Mainnet__InternalTransfer` for TRON primitives. Event logs are stored in `Tron__Mainnet__Log`. Block signatures and snapshot signatures use the same prefix. See the [primitive reference](/reference/data-model/primitives/) for shared field definitions.
 
-## Query blocks and transaction resources
+TRON uses a different data model than EVM chains. The [TRON schemas](https://github.com/shinzonetwork/shinzo-generator-client/tree/main/pkg/chains/tron/collections) define `InternalTransfer` separately from `Log`; they do not define `AccessListEntry`. Use the schema fields rather than the raw wallet API field names.
+
+## Query blocks and transactions
 
 ```graphql
 {
   Tron__Mainnet__Block(limit: 5, order: {number: DESC}) {
     number
     hash
-    witnessAddress
-    transactionCount
   }
   Tron__Mainnet__Transaction(limit: 5) {
     hash
+    blockNumber
     type
-    from
-    to
-    fee
-    energyUsage
   }
 }
 ```
 
-Run these on the Generator's local GraphQL endpoint, or a Host whose TRON compatibility has been verified. These fields belong to the TRON schema; Ethereum gas-field assumptions do not apply.
+These are direct local GraphQL queries, not signed/billed View queries. Use [Query your first View](/build/tutorials/query-your-first-view/) for the application-facing billed workflow.
 
-## Logs and internal transfers
+## TRON-specific considerations
 
-`Log` records contain `address`, `topics`, `data`, `transactionHash`, `blockNumber`, and a synthetic per-transaction `logIndex`. `InternalTransfer` records include `from`, `to`, `amount`, `assetName`, `rejected`, and a synthetic `transferIndex`.
+TRON uses a different block structure than EVM chains:
 
-The adapter preserves address values from wallet API payloads. Do not assume every stored address is a Base58 display address or an Ethereum-style `0x` address. Inspect the actual schema and sample documents before applying address filters or a decoding Lens. Similar-looking `topics` and `data` fields do not establish compatibility with all EVM lenses.
+- **Block time**: TRON produces a block every 3 seconds
+- **Chain ID**: 728126428 (TIP-950 TRON Chain ID)
+- **Networks**: Mainnet, Nile (testnet), or Shasta (testnet)
+- **Internal transactions**: TRC-10 transfers and contract internal calls
 
-## Source finality
+Use addresses and event signatures from the TRON contracts you are querying. Inspect the stored address format before applying filters; do not substitute an Ethereum contract address just because the event signature is the same.
 
-The fetcher reads the FullNode head and obtains the SolidityNode solidified height for reorg handling. The most recent indexed block can be non-solidified. Keep this distinct from Shinzo signatures and Host attestations.
+## Host collections
 
-## Host boundary
+The Host rejects the TRON full-mode schema: its required EVM tables include `AccessListEntry`, which TRON does not define. The examples above are for querying the Generator directly, not a Host. See [Host compatibility](../host/prerequisites/).
 
-The reviewed Host release's EVM subscription set lacks `InternalTransfer`. Follow the [TRON Host prerequisites](../host/prerequisites/) before relying on complete replicated data.
+The merged tokens-mode work serves token evidence, not these full-mode blocks, transactions and logs. That setup will be documented separately.
+
+## Retention and schema
+
+A block count is not a portable duration across chains. TRON's 3-second block time means 1,000 blocks spans approximately 50 minutes. Check the actual retention settings on your Generator. Query the Generator's authenticated `/api/v1/schema` endpoint for the schema used by your deployment; do not infer a schema from a human-facing chain label.

@@ -1,33 +1,24 @@
 +++
-draft = true
 path = "run/tron/host/prerequisites"
 aliases = ["run/chains/tron/mainnet/host/prerequisites"]
-title = "Host prerequisites \u2014 TRON Mainnet"
-description = "Confirm TRON schema compatibility before provisioning a Host."
+title = "TRON Host compatibility"
+description = "Compatibility not validated. TRON full-mode data cannot be served by the current Host."
 template = "chain-page.html"
+in_search_index = false
 [extra]
 chain = "tron"
-heading = "Host prerequisites"
 product = "host"
 task = "prerequisites"
 +++
 
-{% <admonition type="info"> %}
-**Compatibility gate:** the reviewed Host release is not established as a TRON-capable Host.
-{% </admonition> %}
+## Compatibility not validated
 
-## Why a prefix is not enough
+The Host cannot serve TRON in full mode. Full-mode schema validation requires the EVM tables, including `AccessListEntry`. The TRON Generator schema defines `InternalTransfer` instead, so the Host rejects the schema. This is a startup compatibility failure, not just a missing subscription.
 
-The reviewed Host release `v0.7.2-ethereum-mainnet` constructs EVM collection sets, including `AccessListEntry`, and its P2P subscription list does not include TRON's `InternalTransfer`. See [the released collection definitions](https://github.com/shinzonetwork/shinzo-host-client/blob/fa5a245ce83cb6c1e601b080ed2b18c55cec6db7/pkg/chain/chain.go).
+See [schema validation](https://github.com/shinzonetwork/shinzo-host-client/blob/main/pkg/schema/fetcher.go) and [full-mode collections](https://github.com/shinzonetwork/shinzo-host-client/blob/main/pkg/chain/chain.go).
 
-The TRON Generator preview has a different schema. Before deploying a Host, obtain a compatible Host revision that explicitly supports that schema and its lifecycle. Setting `prefix: Tron__Mainnet` does not demonstrate compatibility.
+## Tokens-mode documentation
 
-## Required integration evidence
+TRON Host support is implemented through tokens mode in [Generator #565](https://github.com/shinzonetwork/shinzo-generator-client/pull/565) and [Host #545](https://github.com/shinzonetwork/shinzo-host-client/pull/545). Both changes have merged. That flow serves token evidence rather than the full-mode blocks, transactions and logs documented for EVM chains.
 
-- A Host revision or release verified against the pinned TRON Generator.
-- Successful loading, replication, and querying of Block, Transaction, Log, InternalTransfer, and BlockSignature data.
-- Confirmed attestation, retention, reorg, and View behavior for these collections.
-- A reachable TRON Generator HTTP API, P2P connection, and schema authorization token.
-- A supported registration path and appropriate sizing for the actual workload.
-
-Keep Ethereum snapshot bootstrap and EVM-specific event filters disabled during compatibility evaluation. See [installation status](../install/) before provisioning a production Host.
+A validated tokens-mode setup guide will be added separately. Do not use the EVM Host installation, filtering or snapshot examples as TRON setup instructions.

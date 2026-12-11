@@ -2,12 +2,12 @@
 path = "run/ethereum/host/config-reference"
 aliases = ["run/run-a-host/config-reference"]
 title = "Config reference"
-description = "Every Host client config field with its YAML key, default, env var override, and notes on which keys are silently ignored."
+description = "Shared Host configuration for chain connections, storage, filtering, snapshots and schema authentication."
 +++
 
 The Host client loads configuration from a YAML file (default `config/config.yaml`). Environment variable overrides are applied in `config/config.go` for `START_HEIGHT`, `BOOTSTRAP_PEERS`, `DEFRA_URL`, `INDEXER_SCHEMA_ENDPOINT`, and `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN`. A sixth env var, `DEFRA_KEYRING_SECRET`, is read separately in `pkg/defradb/defra.go`.
 
-The Host has no `applyDefaults` function. Unset numeric fields stay at Go zero values (0, false, empty string) unless the shipped `config.yaml` sets them. The pruner is the one exception: `cfg.Pruner.SetDefaults()` is called in `pkg/host/host.go` when pruning is enabled, filling in defaults for `max_blocks`, `docs_per_block`, and `interval_seconds`. Several P2P fields also receive defaults inside `pkg/defradb/network_handler.go` and `pkg/defradb/defra.go` at startup.
+The Host has no `applyDefaults` function. Unset numeric fields stay at Go zero values (0, false, empty string) unless the shipped `config.yaml` sets them. The pruner is the one exception: `cfg.Pruner.SetDefaults()` is called in `pkg/host/host.go` when pruning is enabled, filling in defaults for `max_blocks`, `max_docs_per_cycle`, and `interval_seconds`. Several P2P fields also receive defaults inside `pkg/defradb/network_handler.go` and `pkg/defradb/defra.go` at startup.
 
 Some fields in the shipped `config.yaml` are not in the `config.go` struct and are silently ignored. These are listed in the no-op keys section below.
 
@@ -54,7 +54,7 @@ P2P networking configuration. The Host receives data from Generator clients over
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
 | `enabled` | bool | true | no | (none) | Enable P2P networking. Shipped `config.yaml` sets true. |
-| `bootstrap_peers` | string array | empty | no | `BOOTSTRAP_PEERS` | P2P bootstrap peer multiaddrs. Env var is comma-separated. Shipped `config.yaml` lists three trustless indexer peers. |
+| `bootstrap_peers` | string array | empty | no | `BOOTSTRAP_PEERS` | P2P bootstrap peer multiaddrs. Env var is comma-separated. The current configuration supplies Generator peers under `chains[].generators[].peer`; adding bootstrap peers alone does not configure a chain. |
 | `listen_addr` | string | `/ip4/127.0.0.1/tcp/9171` | no | (none) | Multiaddr to listen on for P2P connections. Applied as a fallback in `StartDefraInstance` when empty. Shipped `config.yaml` sets `/ip4/0.0.0.0/tcp/9171`. |
 | `max_retries` | int | 5 | no | (none) | Connection attempts before marking a peer as failed. Default applied in `network_handler.go`. |
 | `retry_base_delay_ms` | int | 1000 | no | (none) | Base delay in milliseconds for exponential backoff. Default applied in `network_handler.go`. |
@@ -156,12 +156,12 @@ Host-level configuration: lens registry path, health server, and snapshot bootst
 
 ### host snapshot
 
-Downloads historical data from a trustless indexer on first startup for fast initial sync.
+Downloads historical data from a trustless indexer on first startup for fast initial sync. Supported only when the Host serves Ethereum alone. Keep this disabled when serving TRON or multiple chains.
 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
 | `enabled` | bool | false | no | (none) | Enable snapshot bootstrap on startup. Shipped `config.yaml` sets false. |
-| `indexer_url` | string | empty | no | (none) | HTTP base URL of the trustless indexer serving snapshots. Shipped `config.yaml` sets `http://35.206.105.60:8080`. |
+| `indexer_url` | string | empty | no | (none) | HTTP base URL of the trustless indexer serving snapshots. Set this to the Ethereum Generator that serves the snapshots; the current configuration leaves it unset. |
 | `historical_ranges` | object array | empty | no | (none) | Block ranges to download during bootstrap. |
 
 #### host snapshot historical ranges
@@ -188,11 +188,11 @@ Removes old data to keep storage bounded. Defaults are applied by `SetDefaults` 
 | Key | Type | Default | Required | Env var | Description |
 | --- | --- | --- | --- | --- | --- |
 | `enabled` | bool | false | no | (none) | Enable automatic pruning. Shipped `config.yaml` sets true. |
-| `max_blocks` | int64 | 10000 | no | (none) | Number of blocks to retain. Shipped `config.yaml` sets 2000. |
-| `docs_per_block` | int | 1000 | no | (none) | Average docs per block, used with `max_blocks` to compute the max document count. Shipped `config.yaml` sets 1000. |
+| `max_blocks` | int64 | 10000 | no | (none) | Number of block heights to retain. Shipped `config.yaml` sets 1000. |
+| `max_docs_per_cycle` | int64 | 50000 | no | (none) | Maximum documents removed per pruning cycle. Set above the document arrival rate over one interval. Shipped `config.yaml` sets 50000. |
 | `prune_threshold` | int64 | 0 | no | (none) | Deprecated. Kept for backward compatibility but unused by the pruner. |
 | `interval_seconds` | int | 60 | no | (none) | How often in seconds to check and prune. Shipped `config.yaml` sets 30. |
-| `prune_history` | bool | false | no | (none) | Walk DAG chains to delete historical block versions. Two to three times slower. |
+| `prune_history` | bool | false | no | (none) | Delete removed documents' block history as well. Shipped `config.yaml` sets true; disabling it leaves block history on disk. |
 
 ## logger
 
@@ -256,7 +256,7 @@ Set `GOMEMLIMIT` below the container's memory limit. The production compose file
 
 Without it, the garbage collector has no ceiling to work against. The Go runtime does not read the container's memory limit, so the heap grows until the kernel OOM-kills the container. The inbound message queue suffers too. DefraDB gives that queue a byte budget of one quarter of the runtime's memory limit, and falls back to a flat 1 GiB when no limit is set. On a 16 GB host, an unset `GOMEMLIMIT` means dropped P2P messages on a node with RAM to spare.
 
-Keep the container limit as well. `mem_limit` is a hard ceiling the kernel enforces over all container memory, while `GOMEMLIMIT` only covers what the Go runtime manages. The Host client holds memory the runtime does not account for, including the Wasmtime and Wasmer runtimes that execute lenses and the database files Badger memory-maps. The gap between the two limits is headroom for that memory.
+Keep the container limit as well. `mem_limit` is a hard ceiling the kernel enforces over all container memory, while `GOMEMLIMIT` only covers what the Go runtime manages. The Host client holds memory the runtime does not account for, including the Wasmtime runtime that executes lenses and the database files Badger memory-maps. The gap between the two limits is headroom for that memory.
 
 ## Need help
 

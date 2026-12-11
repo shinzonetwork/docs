@@ -1,10 +1,13 @@
 +++
-render = false
+path = "run/operations/troubleshooting"
+template = "page.html"
 title = "Troubleshooting"
 description = "Common errors, troubleshooting steps, and frequently asked questions for Generator clients, Host clients, and Viewkit."
 +++
 
 ## Generator client
+
+The execution-node and JSON-RPC examples below describe the EVM adapter. TRON uses HTTP wallet APIs; see [TRON installation](/run/tron/generator/install/) and [data model](/run/tron/data-model/) for its API and collection names. The Host examples below apply to supported EVM chains in full mode.
 
 ### What is the GitHub link for the Shinzo Generator client?
 
@@ -114,21 +117,21 @@ Generator clients are the write side: they read raw blocks from an execution nod
 
 ### Do I need to run my own Generator client to run a Host client?
 
-No, but you do need access to at least one working Generator client. A Host client doesn't read the source chain itself; it receives signed primitives from Generator clients over P2P, so it needs at least one reachable Generator client to sync from. That Generator client doesn't have to be _yours_; you can point at any one you can reach. The image ships with default peers, but they aren't guaranteed to be live, so in practice set `BOOTSTRAP_PEERS` to a Generator client you know is up (see [Install](/run/ethereum/host/install/)).
-
-A public Generator client you can point at is planned; this page will link it once it's live.
+No. You need at least one reachable Generator for each chain you configure, but it does not have to be your own. Set each chain's exact prefix, Generator HTTP URL and full P2P multiaddr under `chains:` in `config.yaml`, and supply `INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN` when schema authentication is enabled. See [Install](/run/ethereum/host/install/).
 
 ### Can I connect my Host client to my own Generator client?
 
-Yes, this is the normal way to run a Host client. Point it at your Generator client's libp2p multiaddr.
+Yes. Configure its HTTP and P2P connections under the appropriate chain entry. This example uses Ethereum; use `BSC__Mainnet` for BSC:
 
-With Docker, pass it as an environment variable:
-
-```shell
--e BOOTSTRAP_PEERS="/ip4/<generator-ip>/tcp/9171/p2p/<generator-peer-id>"
+```yaml
+chains:
+  - prefix: Ethereum__Mainnet
+    generators:
+      - url: http://<generator-ip>:8080
+        peer: /ip4/<generator-ip>/tcp/9171/p2p/<generator-peer-id>
 ```
 
-When building from source, set `defradb.p2p.bootstrap_peers` in your `config.yaml` instead.
+The HTTP URL supplies the schema, and the peer address supplies data. `BOOTSTRAP_PEERS` alone does not configure another chain. The same `chains:` configuration applies to Docker and source builds.
 
 The multiaddr must end in the Generator client's peer ID, because libp2p authenticates the connection against it, so a bare IP won't connect. Read the peer ID from the Generator client's health endpoint:
 
@@ -138,7 +141,7 @@ curl -s http://<generator-host>:8080/health | jq -r '.p2p.self.id'
 
 For the address portion, use the Generator client's public IP or a hostname (`/dns4/<generator-hostname>/tcp/9171/p2p/<generator-peer-id>`). Don't copy an address from `.p2p.self.addresses` in the health response: those are the Generator's own listen addresses, and under Docker bridge networking they're loopback and container-internal addresses your Host client can't dial.
 
-The peer ID is derived from the Generator client's keyring secret, so it's stable across restarts as long as that secret doesn't change. If you run the Host client and Generator client on the same machine, remap the Host client's published ports (the `-p` flags, or `defradb.url` and the P2P ports for a source build) so they don't collide with the Generator client's `9181` and `9171`.
+The peer ID depends on the Generator's persisted identity keys. Preserve those keys and the same keyring secret across restarts. If you run the Host client and Generator client on the same machine, remap the Host client's published ports (the `-p` flags, or `defradb.url` and the P2P ports for a source build) so they don't collide with the Generator client's `9181` and `9171`.
 
 ### What hardware is recommended for running a Host client?
 
@@ -165,7 +168,7 @@ When a Host client receives the same block from multiple independent Generator c
 
 The Host client is running but can't sync from a Generator client. Check `docker logs shinzo-host` (or the process output for a source build) for the specific cause:
 
-- `peer id mismatch: expected <A>, but remote key matches <B>` means the peer ID in your multiaddr is wrong or out of date. The Generator client at that address is running a different identity than the multiaddr claims; get the current one from its `/health` endpoint (`.p2p.self.id`). This also happens when you rely on the image's built-in default peers and they've gone stale; set `BOOTSTRAP_PEERS` to a current Generator client instead.
+- `peer id mismatch: expected <A>, but remote key matches <B>` means the peer ID in your multiaddr is wrong or out of date. The Generator client at that address is running a different identity than the multiaddr claims; get the current one from its `/health` endpoint (`.p2p.self.id`). This also happens when you rely on the image's built-in default peers and they've gone stale; update the peer under `chains[].generators` and any stale bootstrap-peer overrides instead.
 - `all dials failed` / `no route to host` / `i/o timeout` all mean that the address is unreachable. Confirm the Generator client is up and that outbound port `9171` is open from your machine.
 - `dial tcp4 ... i/o timeout` usually indicates that you're running the Host client on an IPv6-only machine. The IPv4 peers are unreachable. Run on a dual-stack host, or enable NAT64/DNS64.
 

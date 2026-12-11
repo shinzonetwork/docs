@@ -11,7 +11,7 @@ A private Host, sometimes called a Direct Client, is a Host client that doesn't 
 
 ## It's the same Host client
 
-A private Host client is not a different binary, Docker image, or repository. It's the same `shinzo-host-client`. You pull the same image (`ghcr.io/shinzonetwork/shinzo-host-client:ethereum-mainnet-latest`), use the same `config.yaml`, and run the same binary. What makes it private is the configuration: which peers it dials, whether it contacts ShinzoHub, and whether it registers.
+A private Host client is not a different binary, Docker image, or repository. It's the same `shinzo-host-client`. You pull the same image (`ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest`), use the same `config.yaml`, and run the same binary. What makes it private is the configuration: which peers it dials, whether it contacts ShinzoHub, and whether it registers.
 
 There is no separate download, no `--private` flag, and no private build of the client.
 
@@ -72,7 +72,7 @@ echo "$BOOTSTRAP_PEER"
 
 `.p2p.self.id` is the Generator client's libp2p Peer ID. For the address portion, use the Generator's reachable IP or a hostname (`/dns4/<generator-hostname>/tcp/9171/p2p/${PEER_ID}`), not an entry from `.p2p.self.addresses`. That field lists the Generator's own listen addresses, which under Docker bridge networking are loopback and container-internal addresses your Host client can't dial. `BOOTSTRAP_PEER` is the multiaddr the Host client dials. libp2p authenticates the peer ID, so the connection is verified end to end.
 
-Save this as `~/host-config.yaml`:
+Save this as `~/host-config.yaml`. This example selects Ethereum; use the exact source prefix and Generator connections for the chains you intend to serve, as in [Install](/run/ethereum/host/install/). Changing bootstrap peers alone does not select a chain:
 
 ```yaml
 defradb:
@@ -86,6 +86,11 @@ defradb:
     enable_auto_reconnect: true
   store:
     path: "./.defra"
+chains:
+  - prefix: Ethereum__Mainnet
+    generators:
+      - url: http://<generator-ip>:8080
+        peer: /ip4/<generator-ip>/tcp/9171/p2p/<generator-peer-id>
 shinzo:
   hub_base_url: ""             # air-gapped: no ShinzoHub fetch, no event subscription
   minimum_attestations: 1      # not read by the host; kept for parity with shipped config.yaml
@@ -103,12 +108,14 @@ host:
 docker run -d \
   --name shinzo-host \
   -e DEFRA_KEYRING_SECRET="<your-strong-secret>" \
+  -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>" \
+  -e DEFRA_URL="0.0.0.0:9181" \
   -e BOOTSTRAP_PEERS="/ip4/<generator-ip>/tcp/9171/p2p/<generator-peer-id>" \
   -v ~/host-config.yaml:/app/config.yaml:ro \
   -p 9181:9181 \
   -p 9182:9182 \
   -p 9171:9171 \
-  ghcr.io/shinzonetwork/shinzo-host-client:ethereum-mainnet-latest
+  ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 ```
 
 Publishing `9171` is optional for a private setup. The Host client only dials out to your Generator client, so you can drop `-p 9171:9171` or leave it published and firewall the port.

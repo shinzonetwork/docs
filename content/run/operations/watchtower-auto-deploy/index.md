@@ -1,22 +1,22 @@
 +++
 render = false
 title = "Watchtower auto-deploy"
-description = "Auto-deploy Host updates on push to main: GitHub Actions builds and pushes the image to GHCR, and Watchtower on the VM pulls the new image and restarts the container."
+description = "Auto-deploy published multi-chain Host releases with Watchtower while preserving the mounted configuration and identity."
 [extra]
 mermaid = true
 +++
 
-When to use this: you want pushes to `main` to automatically deploy to your Host VM. GitHub Actions builds and pushes the image to GHCR, then Watchtower on the VM detects the new image and restarts the container.
+Use this when you want Watchtower to replace your Host container after a new multi-chain release updates its image tag. The same workflow applies regardless of the chains configured on the Host.
 
-These scenarios use data from a supported blockchain. Shinzo supports multiple blockchains. See [shinzo.network/chains](https://shinzo.network/chains) for the current list. To target a different chain, change the contract addresses and topic hashes to match the target chain. See the [Generator chain config](/run/ethereum/generator/config-reference#chain) for details.
+These deployment steps use the same multi-chain Host client for every source chain. Configure each chain's prefix, Generator HTTP URL, P2P address and schema credential using [Install](/run/ethereum/host/install/). Chain-specific examples identify their source chain; use collection names and addresses from the chain you actually serve.
 
 ## Topology
 
 {% <mermaid> %}
 flowchart LR
-  Dev["Push to main"]
-  CI["<b>GitHub Actions</b><br/>test + build"]
-  GHCR["<b>GHCR</b><br/>:latest + :sha-<commit>"]
+  Dev["Publish multichain-v release"]
+  CI["<b>GitHub Actions</b><br/>build + release"]
+  GHCR["<b>GHCR</b><br/>:multichain-latest + release tag"]
 
   subgraph VM["Host VM"]
     direction TB
@@ -29,14 +29,14 @@ flowchart LR
   GHCR -- "pull" --> WT
 {% </mermaid> %}
 
-A developer pushes to `main`. GitHub Actions runs tests, builds the Docker image, and pushes it to GitHub Container Registry with two tags: `:latest` and `:sha-<commit>`. Watchtower runs on the VM and polls GHCR every 5 minutes. When it detects a new `:latest` image, it stops the old Host container, pulls the new image, and starts a new container with the same configuration.
+The current [release workflow](https://github.com/shinzonetwork/shinzo-host-client/blob/main/.github/workflows/release.yml) runs when a `multichain-v*` tag is pushed. It builds the Host and publishes the versioned image plus `multichain-latest`. Watchtower polls GHCR every five minutes and replaces the running container when that floating tag changes. A push to `main` alone does not trigger this release workflow.
 
 ## Prerequisites
 
 - Docker installed on the VM.
 - A GitHub Personal Access Token (PAT) with `read:packages` scope for GHCR authentication.
 - A `config.yaml` file with your Host configuration on the VM.
-- The Host GitHub repo set up with GitHub Actions and the `DEFRA_KEYRING_SECRET` secret for tests.
+- Persistent Host data, identity keys and Lens directories, prepared as in [Install](/run/ethereum/host/install/).
 
 ## VM setup
 
@@ -68,7 +68,7 @@ docker run -d \
 
 ### Start the Host container
 
-The Host container needs the Watchtower label so Watchtower knows to update it. This `docker run` is drawn from `.github/DEPLOYMENT.md` in the `shinzo-host-client` repo:
+The Host container needs the Watchtower label so Watchtower knows to update it. Use the same configuration, runtime secrets and persistent directories as [Install](/run/ethereum/host/install/):
 
 ```shell
 docker run -d \
@@ -78,35 +78,37 @@ docker run -d \
   -p 9181:9181 \
   -p 9182:9182 \
   -p 9171:9171 \
-  -v $(pwd)/data/defradb:/app/.defra \
+  -p 8080:8080 \
+  -v ~/data/defradb:/app/.defra \
+  -v ~/data/keys:/app/.defra/keys \
+  -v ~/data/lens:/app/.defra/lens \
   -v $(pwd)/config.yaml:/app/config.yaml:ro \
   -e DEFRA_URL=0.0.0.0:9181 \
+  -e DEFRA_KEYRING_SECRET="<your-strong-secret>" \
+  -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>" \
   -e LOG_LEVEL=error \
   -e LOG_SOURCE=false \
   -e LOG_STACKTRACE=false \
-  ghcr.io/shinzonetwork/shinzo-host-client:latest
+  ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 ```
 
 The `--label com.centurylinklabs.watchtower.enable=true` tells Watchtower to manage this container. Without it, Watchtower ignores the container.
 
 ## GitHub Actions workflow
 
-The GitHub Actions workflow triggers on push to `main`. It runs tests, builds the Docker image, and pushes it to GHCR with two tags. The required GitHub secret is `DEFRA_KEYRING_SECRET`, used for tests.
+The release workflow is triggered by `multichain-v*` tags. It publishes the same image with the versioned tag and `multichain-latest`.
 
 ### Image tags
 
-| Tag | Purpose |
-| --- | --- |
-| `ghcr.io/shinzonetwork/shinzo-host-client:latest` | Most recent main build. Watchtower watches this tag. |
-| `ghcr.io/shinzonetwork/shinzo-host-client:sha-<7chars>` | Specific commit, used for rollback. |
+- `ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest`: the floating release tag watched by Watchtower.
+- `ghcr.io/shinzonetwork/shinzo-host-client:multichain-v<version>`: a published versioned release, for a fixed deployment or rollback. Replace `<version>` with an existing release.
 
 ### Deploy process
 
-1. Run tests.
-1. Build Docker image with SHA tag.
-1. Push to GHCR with `:latest` and `:sha-<commit>` tags.
-1. Watchtower detects the new `:latest` image within 5 minutes.
-1. Watchtower stops the old container, pulls the new image, and starts a new container with the same configuration.
+1. The release workflow builds and publishes the versioned image and `multichain-latest`.
+1. Watchtower detects a changed image during its polling interval.
+1. Watchtower recreates the container with the same ports, mounts and environment.
+1. Check `/health` and its `chains` entries after the update.
 
 ## Troubleshooting
 
@@ -119,7 +121,7 @@ docker logs watchtower --tail 50
 ### Check if Watchtower can pull images
 
 ```shell
-docker pull ghcr.io/shinzonetwork/shinzo-host-client:latest
+docker pull ghcr.io/shinzonetwork/shinzo-host-client:multichain-latest
 ```
 
 If this fails, check your GHCR credentials in `~/.docker/config.json`.
@@ -132,38 +134,42 @@ docker exec watchtower /watchtower --run-once
 
 ### Manual rollback
 
-Stop the current container and start with a specific SHA tag:
+Stop the current container and recreate it using an existing versioned release tag. Preserve the same mounts and secrets. Omit the Watchtower label while the rollback is pinned:
 
 ```shell
 docker stop shinzo-host && docker rm shinzo-host
 
 docker run -d \
-  --label com.centurylinklabs.watchtower.enable=true \
   --name shinzo-host \
   --restart unless-stopped \
   -p 9181:9181 \
   -p 9182:9182 \
   -p 9171:9171 \
-  -v $(pwd)/data/defradb:/app/.defra \
+  -p 8080:8080 \
+  -v ~/data/defradb:/app/.defra \
+  -v ~/data/keys:/app/.defra/keys \
+  -v ~/data/lens:/app/.defra/lens \
   -v $(pwd)/config.yaml:/app/config.yaml:ro \
   -e DEFRA_URL=0.0.0.0:9181 \
+  -e DEFRA_KEYRING_SECRET="<your-strong-secret>" \
+  -e INDEXER_SCHEMA_ENDPOINT_AUTH_TOKEN="<your-schema-token>" \
   -e LOG_LEVEL=error \
   -e LOG_SOURCE=false \
   -e LOG_STACKTRACE=false \
-  ghcr.io/shinzonetwork/shinzo-host-client:sha-abc1234
+  "ghcr.io/shinzonetwork/shinzo-host-client:multichain-v<version>"
 ```
 
-Replace `sha-abc1234` with the actual commit SHA tag you want to roll back to.
+Replace `<version>` with the published release you intend to run.
 
 ## Gotchas
 
 - The container must have the `com.centurylinklabs.watchtower.enable=true` label or Watchtower will ignore it. Verify with `docker inspect shinzo-host | grep watchtower`.
 - `DEFRA_URL` in the `docker run` commands overrides `defradb.url` and is read by the Host client (`config/config.go`) and binds the DefraDB API to `0.0.0.0:9181`. `LOG_LEVEL`, `LOG_SOURCE`, and `LOG_STACKTRACE` also come from the original DEPLOYMENT.md but are not read by the Host client and have no effect. See [env vars that are not read](/run/ethereum/host/config-reference#env-vars-that-are-not-read).
-- The Host image tag `:latest` is used here. The [prod VM scenario](/run/ethereum/host/deployment-examples/prod-vm-nginx-tls/) uses `:v0.6.5-ethereum-mainnet`, and the [GCP local SSD scenario](/run/ethereum/host/deployment-examples/gcp-local-ssd-raid0/) pins `:v0.5.1`. If you use Watchtower with `:latest`, you get automatic updates. If you pin a specific tag, Watchtower will not detect new images.
+- Keep the Host image family consistent: `multichain-latest` for automatic release updates, or an existing versioned `multichain-v…` tag for a fixed deployment.
 - Watchtower preserves the container's configuration (ports, volumes, env vars, labels) across restarts. It only replaces the image. If you need to change the container configuration, stop and remove it manually, then start a new container with the updated configuration.
-- The `DEFRA_KEYRING_SECRET` GitHub secret is used for tests in the CI pipeline, not for runtime. The runtime keyring secret comes from your `config.yaml` on the VM. See [defradb config](/run/ethereum/host/config-reference#defradb).
+- The runtime keyring secret and schema token belong to the running Host. Keep them unchanged when recreating the container.
 - There is a 5-minute delay between the image push and the container restart, controlled by `WATCHTOWER_POLL_INTERVAL=300`. To reduce this, lower the interval. To increase it, raise the interval. Lower intervals mean more frequent GHCR API calls.
-- Local SSDs are ephemeral on GCP. If you use Watchtower with the [GCP local SSD scenario](/run/ethereum/host/deployment-examples/gcp-local-ssd-raid0/), a VM restart will lose all DefraDB data. Watchtower will restart the container with the new image, but the data directory will be empty. Pair with the [snapshot bootstrap scenario](/run/ethereum/host/deployment-examples/snapshot-bootstrap/) to re-import data on restart.
+- Local SSDs are ephemeral on GCP. If you use Watchtower with the [GCP local SSD scenario](/run/ethereum/host/deployment-examples/gcp-local-ssd-raid0/), a VM restart will lose all DefraDB data. Watchtower will restart the container with the new image, but the data directory will be empty. Back up identity keys outside those disks. [Snapshot bootstrap](/run/ethereum/host/deployment-examples/snapshot-bootstrap/) is available only for an Ethereum-only Host.
 
 ## Need help
 
