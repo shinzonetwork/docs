@@ -1,13 +1,5 @@
-// Product documentation follows the web brand kit: flat, sharp surfaces,
-// Geist Mono headings, Inter body, and crimson reserved for interaction.
-.chain-surface, .chain-menu {
-  --heading-font-family: "Geist Mono", monospace;
-  --font-family-display: "Geist Mono", monospace;
-  --font-family-monospace: "Geist Mono", monospace;
-  --heading-font-weight: 400;
-}
-.chain-surface .doc-title { font-family: var(--heading-font-family); font-weight: 400; letter-spacing: -.035em; }
-.chain-surface .markdown h2, .chain-surface .markdown h3 { font-family: var(--heading-font-family); font-weight: 400; }
+// Chain pages share the global typography: Geist Mono page titles and data,
+// Inter prose and section headings, with crimson reserved for interaction.
 .chain-surface .markdown pre, .chain-surface .markdown .admonition { border-radius: 0; box-shadow: none; }
 .chain-eyebrow { display: block; font-family: var(--font-family-base); font-size: .65rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--foreground-muted); margin-bottom: .6rem; }
 .chain-menu { padding: 1.75rem 1.25rem 3rem .5rem; }
