@@ -20,9 +20,10 @@ ShinzoHub does not store or serve blockchain data. It is only a coordination lay
 
 | Environment | Chain ID | Status |
 | --- | --- | --- |
+| Local | 91273003 | Local development |
 | Devnet | 91273002 | Running |
-| Testnet | 91273001 | Running |
-| Mainnet | - | In development |
+| Testnet | 91273001 | Live |
+| Mainnet | Not assigned | In development |
 
 ## Token details
 
