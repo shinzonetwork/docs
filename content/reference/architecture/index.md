@@ -87,11 +87,7 @@ ShinzoHub also runs six custom Cosmos modules: `x/admin`, `x/sourcehub` (ICA con
 
 #### Chain IDs
 
-| Environment | Chain ID |
-| --- | --- |
-| Devnet | 91273002 |
-| Testnet | 91273001 |
-| Mainnet | 91273000 |
+See the [ShinzoHub chain IDs](@/reference/components/shinzohub/index.md#chain-ids) for each environment's chain ID and current status.
 
 ### SourceHub
 
