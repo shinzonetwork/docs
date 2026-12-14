@@ -79,7 +79,7 @@ main() {
       # URLs. On Cloudflare Pages preview deployments this sends visitors to the
       # production site (issue #435). Override the base URL for non-production
       # branches so alias redirects stay within the preview host.
-      local zola_args=(build)
+      local zola_args=()
       if [[ "${CF_PAGES:-}" == "1" \
             && "${CF_PAGES_BRANCH:-}" != "main" \
             && -n "${CF_PAGES_URL:-}" ]]; then
@@ -88,7 +88,7 @@ main() {
       fi
 
       echo "Building site with Zola..." >&2
-      zola "${zola_args[@]}"
+      zola build "${zola_args[@]}"
 
       echo "Generating llms.txt outputs..." >&2
       "$SCRIPT_DIR/generate-llms.sh"
