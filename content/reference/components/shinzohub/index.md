@@ -151,14 +151,7 @@ The path from user payment to access grant has four steps:
 
 ## Endpoints
 
-| Service | URL (testnet) |
-| --- | --- |
-| EVM JSON-RPC | `http://testnet.shinzo.network:8545` |
-| CometBFT RPC | `http://testnet.shinzo.network:26657` |
-| REST / LCD | `http://testnet.shinzo.network:1317` |
-| gRPC | port 9090 |
-
-For testnet SHNZ to pay transaction fees, use the [faucet](https://faucet.shinzo.network/). To browse on-chain activity, use the [Explorer](https://explorer.shinzo.network/). See [Tools](/reference/tools/) for the full list of web interfaces and endpoints.
+See the [testnet endpoints](/reference/tools/#testnet-endpoints) and [devnet endpoints](/reference/tools/#devnet-endpoints) tables in Tools for EVM JSON-RPC (HTTP and WebSocket), CometBFT RPC, REST / LCD, gRPC, and the availability of an Explorer and faucet for each network. Connection schemes and ports are maintained there.
 
 <!--
 ## What is not implemented yet
