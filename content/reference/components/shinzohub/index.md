@@ -25,6 +25,14 @@ ShinzoHub does not store or serve blockchain data. It is only a coordination lay
 | Testnet | 91273001 | Live |
 | Mainnet | Not assigned | In development |
 
+### Running a ShinzoHub node
+
+On ShinzoHub's `develop` branch, the Cosmos chain ID must be a nonzero unsigned decimal integer and is also used as the EVM chain ID. For example, a testnet node uses `--chain-id 91273001`. A name such as `shinzo-testnet-1` is invalid and prevents the node from starting. When no explicit chain ID is supplied, the node reads it from `config/genesis.json` under its home directory.
+
+If you set a nonzero `evm-chain-id` in `app.toml`, it must match that numeric chain ID. For testnet, use `91273001`, or remove the setting so the node derives it. A conflicting value prevents startup.
+
+This requirement applies to operators running the ShinzoHub chain itself. See the implementation on `develop`: [chain ID parsing](https://github.com/shinzonetwork/shinzohub/blob/develop/app/chainid.go) and [node configuration validation](https://github.com/shinzonetwork/shinzohub/blob/develop/cmd/shinzohubd/chainid.go). These validation files are not present on `main`; check the branch or release you are running before applying this guidance.
+
 ## Token details
 
 | Property | Value |
