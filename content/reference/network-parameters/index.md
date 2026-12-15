@@ -3,7 +3,7 @@ title = "Network parameters"
 description = "ShinzoHub fees, block timing, consensus limits, and local-node configuration."
 +++
 
-ShinzoHub's fee and consensus settings depend on the network. Use the [testnet parameters](/reference/network-parameters/testnet/) for the public testnet and the [mainnet parameters](/reference/network-parameters/mainnet/) for launch settings. Mainnet values remain placeholders until confirmed.
+ShinzoHub's fee and consensus settings depend on the network. Use the [testnet parameters](/reference/network-parameters/testnet/) for the public testnet and the local-node configuration guidance below for development.
 
 Gas prices and gas limits are different: a zero gas price makes an EVM transaction free of gas fees, but execution still consumes gas and must fit within transaction and block limits. Continue to estimate transaction gas; do not set the gas limit to zero.
 
