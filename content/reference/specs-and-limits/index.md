@@ -7,7 +7,7 @@ What is bounded and what is not when you query Shinzo. The short version: there 
 
 ## Request limits
 
-For ShinzoHub transaction fees, block timing, and consensus block limits, see [Network parameters](/reference/network-parameters/). The limits below concern data queries rather than coordination-chain transactions.
+For ShinzoHub transaction fees, block timing, and consensus block limits, see [ShinzoHub network parameters](/reference/components/shinzohub/#testnet-network-parameters). The limits below concern data queries rather than coordination-chain transactions.
 
 There is no request rate limit on the Host query path. Nothing in the Host client meters how often a client queries, and you never get a `429`. This is the property the concept pages mean when they say no rate limits: read as often as your app wants to.
 

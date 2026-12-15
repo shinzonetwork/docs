@@ -158,7 +158,124 @@ The path from user payment to access grant has four steps:
 | REST / LCD | `http://testnet.shinzo.network:1317` |
 | gRPC | port 9090 |
 
-Testnet EVM transactions currently support zero gas fees; see [Network parameters](/reference/network-parameters/testnet/) for verified fees, block timing, consensus limits, and commands to check them. For testnet SHNZ to transfer or use in applications, use the [faucet](https://faucet.shinzo.network/). To browse on-chain activity, use the [Explorer](https://explorer.shinzo.network/). See [Tools](/reference/tools/) for the full list of web interfaces and endpoints.
+Testnet EVM transactions currently support zero gas fees; see [Testnet network parameters](#testnet-network-parameters) for verified fees, block timing, consensus limits, and commands to check them. For testnet SHNZ to transfer or use in applications, use the [faucet](https://faucet.shinzo.network/). To browse on-chain activity, use the [Explorer](https://explorer.shinzo.network/). See [Tools](/reference/tools/) for the full list of web interfaces and endpoints.
+
+## Testnet network parameters
+
+These values were checked against the public testnet on **15 December 2026**. They are a snapshot, not a guarantee that parameters will remain unchanged. The chain ID is `91273001`; endpoint details are in [Endpoints](#endpoints).
+
+### Fees
+
+- `no_base_fee`: `true`.
+- `base_fee`: `0`.
+- `min_gas_price`: `0`.
+- `min_gas_multiplier`: `0.5`.
+- `eth_gasPrice`: `0x0`.
+- `eth_maxPriorityFeePerGas`: `0x0`.
+
+EVM transactions can currently use zero gas fees. Integrations should accept a zero RPC fee estimate instead of replacing it with an Ethereum gas-price floor or treating it as a missing value. Estimate gas normally: zero fees do not remove execution limits. Transfers of SHNZ still require the amount being transferred, and a wallet or client that chooses a nonzero gas price can still pay fees.
+
+`min_gas_price` above is the on-chain fee-market parameter. A node's local Cosmos transaction admission setting, `minimum-gas-prices`, is separate and must be checked by its operator. Do not infer that setting from the EVM fee RPCs.
+
+The fee-market `min_gas_multiplier` sets the minimum fraction of a transaction's gas limit charged to its sender. A value of `0.5` means at least half of that limit is charged in gas units. It does not make the gas price nonzero. See the [Cosmos EVM parameter definitions](https://pkg.go.dev/github.com/cosmos/evm/x/feemarket/types).
+
+#### Check fee settings
+
+```shell
+LCD=http://testnet.shinzo.network:1317
+EVM_RPC=http://testnet.shinzo.network:8545
+curl -fsS "$LCD/cosmos/evm/feemarket/v1/params" | jq '.params'
+curl -fsS "$EVM_RPC" -H 'Content-Type: application/json' --data \
+  '[{"jsonrpc":"2.0","method":"eth_gasPrice","params":[],"id":1},{"jsonrpc":"2.0","method":"eth_maxPriorityFeePerGas","params":[],"id":2}]'
+```
+
+### Block timing and limits
+
+`timeout_commit` is a node's CometBFT configuration setting, not a guaranteed block interval. Consensus rounds, execution, and network latency affect observed block times. `/consensus_params` exposes block limits, but does not expose `timeout_commit`; check the running node's configuration and any startup overrides to confirm it.
+
+- Target `timeout_commit`: **TBD — deployed validator configuration pending confirmation**.
+- Observed mean block interval: **approximately 1.397 seconds**, measured over 1,000 intervals between heights `9854297` and `9855297` on 15 December 2026.
+- `max_bytes`: `104857600` bytes (100 MiB).
+- `max_gas`: `10000000000` gas units per block.
+
+The limits were returned by `/consensus_params` at height `9855297`. The live `max_gas` matches the intended script value; no live correction was needed for this snapshot. This does not resolve the separate [local genesis script bug](#set-the-genesis-block-limits).
+
+The earlier measurement in [docs#604](https://github.com/shinzonetwork/docs/issues/604) averaged about 1.38 seconds across 992 intervals on 2 December 2026. Neither sample establishes a fixed two-second or sub-second block-time guarantee, nor reveals the configured `timeout_commit`.
+
+#### Check consensus limits
+
+```shell
+COMET_RPC=http://testnet.shinzo.network:26657
+curl -fsS "$COMET_RPC/consensus_params" |
+  jq '.result | {block_height, block: .consensus_params.block}'
+```
+
+Keep the returned height with any recorded limits. `max_gas = -1` means unlimited, not zero. For the deployed timeout, operators must inspect `[consensus].timeout_commit` in their node's `config/config.toml` and any startup overrides; it is not returned by this endpoint.
+
+#### Measure block time
+
+Query two available heights and divide their timestamp difference by their height difference. This sample reproduces the measurement above; use recent heights for a current measurement, or if these blocks have been pruned:
+
+```shell
+COMET_RPC=http://testnet.shinzo.network:26657
+for HEIGHT in 9854297 9855297; do
+  curl -fsS "$COMET_RPC/block?height=$HEIGHT" |
+    jq '.result.block.header | {height, time}'
+done
+```
+
+The timestamps were `2026-12-15T13:06:33.029990962Z` and `2026-12-15T13:29:49.590385252Z`: about 1,396.560 seconds divided by 1,000 intervals. Use a sufficiently long sample and report its heights and date; one interval can be misleading.
+
+## Local ShinzoHub nodes
+
+These instructions apply to the [ShinzoHub repository](https://github.com/shinzonetwork/shinzohub).
+
+As checked on 15 December 2026, both [`scripts/test_node.sh`](https://github.com/shinzonetwork/shinzohub/blob/main/scripts/test_node.sh) and [`scripts/ica/start_shinzohub_node.sh`](https://github.com/shinzonetwork/shinzohub/blob/main/scripts/ica/start_shinzohub_node.sh) have the configuration bugs tracked in [docs#609](https://github.com/shinzonetwork/docs/issues/609). The fixes below must be applied in that repository; this documentation does not change the scripts.
+
+### Apply the requested block time
+
+Both scripts match the old `timeout_commit = "5s"` default. CometBFT v0.38.19 initializes it to `1s`, so the replacement silently does nothing. Replace the timeout-editing line in each script with this GNU sed command (Linux):
+
+```shell
+sed -i -e 's/^timeout_commit = .*/timeout_commit = "'"$BLOCK_TIME"'"/' "$HOME_DIR/config/config.toml"
+```
+
+This matches the key independently of its previous value. `scripts/test_node.sh` defaults `BLOCK_TIME` to `5s`; the ICA script defaults it to `1s`. Pass `BLOCK_TIME=500ms` explicitly when testing a half-second local target.
+
+### Set the genesis block limits
+
+In both scripts, replace the `max_gas` update with:
+
+```shell
+update_test_genesis '.consensus["params"]["block"]["max_gas"]="10000000000"'
+```
+
+Keep the adjacent `max_bytes` update at `104857600` (100 MiB). Cosmos SDK v0.53 reads these genesis limits from `.consensus.params.block`. Writing `.consensus_params.block.max_gas` leaves the effective value unchanged, potentially at `-1` (unlimited).
+
+These are fresh-genesis settings. Editing genesis does not update an existing chain's consensus parameters. Do not reset a public node to apply them; coordinate any live consensus-parameter change with the network operators.
+
+### Verify a fresh local node
+
+After correcting the scripts, run from the ShinzoHub repository using a disposable node home. `CLEAN=true` deletes that home and regenerates development keys and chain state; never point it at a production or funded node.
+
+```shell
+CHAIN_ID=91273003 HOME_DIR="$HOME/.shinzohub-parameters-test" \
+  BLOCK_TIME=500ms CLEAN=true bash scripts/test_node.sh
+```
+
+In another terminal:
+
+```shell
+NODE_HOME="$HOME/.shinzohub-parameters-test"
+grep '^timeout_commit = ' "$NODE_HOME/config/config.toml"
+jq -e '.consensus.params.block |
+  .max_gas == "10000000000" and .max_bytes == "104857600"' \
+  "$NODE_HOME/config/genesis.json"
+curl -fsS http://localhost:26657/consensus_params |
+  jq '.result | {block_height, block: .consensus_params.block}'
+```
+
+Expect `timeout_commit = "500ms"`, a successful `jq` check, and the same limits from the running node. Use the [block timestamp measurement](#measure-block-time) with the local RPC to verify the observed interval. Approximately 0.5-second blocks are the local test target, not a guarantee under load. Repeat with the ICA script in its configured ICA development environment.
 
 <!--
 ## What is not implemented yet
