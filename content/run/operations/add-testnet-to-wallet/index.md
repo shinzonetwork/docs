@@ -6,7 +6,7 @@ description = "Connect MetaMask, Trust Wallet, and other browser wallets to the 
 
 To interact with the Shinzo testnet from a browser wallet, you add it as a custom network. This page lists the values every wallet needs, then steps through adding the network in MetaMask and Trust Wallet, with a generic method for any other EVM-compatible wallet at the end.
 
-You need testnet SHNZ to pay for transactions such as registering a Host or Generator. Get it from the [testnet faucet](https://faucet.shinzo.network/), and track on-chain activity on the [Explorer](https://explorer.shinzo.network/).
+Testnet EVM transactions currently support zero gas fees. See [Testnet network parameters](/reference/components/shinzohub/#testnet-network-parameters) for the current fee settings and verification commands. If you need SHNZ for transfers or applications, get it from the [testnet faucet](https://faucet.shinzo.network/), and track on-chain activity on the [Explorer](https://explorer.shinzo.network/).
 
 ## Network parameters
 
