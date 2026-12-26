@@ -25,6 +25,14 @@ ShinzoHub does not store or serve blockchain data. It is only a coordination lay
 | Testnet | 91273001 | Live |
 | Mainnet | Not assigned | In development |
 
+### Running a ShinzoHub node
+
+On ShinzoHub's `develop` branch, the Cosmos chain ID must be a nonzero unsigned decimal integer and is also used as the EVM chain ID. For example, a testnet node uses `--chain-id 91273001`. A name such as `shinzo-testnet-1` is invalid and prevents the node from starting. When no explicit chain ID is supplied, the node reads it from `config/genesis.json` under its home directory.
+
+If you set a nonzero `evm-chain-id` in `app.toml`, it must match that numeric chain ID. For testnet, use `91273001`, or remove the setting so the node derives it. A conflicting value prevents startup.
+
+This requirement applies to operators running the ShinzoHub chain itself. See the implementation on `develop`: [chain ID parsing](https://github.com/shinzonetwork/shinzohub/blob/develop/app/chainid.go) and [node configuration validation](https://github.com/shinzonetwork/shinzohub/blob/develop/cmd/shinzohubd/chainid.go). These validation files are not present on `main`; check the branch or release you are running before applying this guidance.
+
 ## Token details
 
 | Property | Value |
@@ -151,14 +159,7 @@ The path from user payment to access grant has four steps:
 
 ## Endpoints
 
-| Service | URL (testnet) |
-| --- | --- |
-| EVM JSON-RPC | `http://testnet.shinzo.network:8545` |
-| CometBFT RPC | `http://testnet.shinzo.network:26657` |
-| REST / LCD | `http://testnet.shinzo.network:1317` |
-| gRPC | port 9090 |
-
-For testnet SHNZ to pay transaction fees, use the [faucet](https://faucet.shinzo.network/). To browse on-chain activity, use the [Explorer](https://explorer.shinzo.network/). See [Tools](/reference/tools/) for the full list of web interfaces and endpoints.
+See the [testnet endpoints](/reference/tools/#testnet-endpoints) and [devnet endpoints](/reference/tools/#devnet-endpoints) tables in Tools for EVM JSON-RPC (HTTP and WebSocket), CometBFT RPC, REST / LCD, gRPC, and the availability of an Explorer and faucet for each network. Connection schemes and ports are maintained there.
 
 <!--
 ## What is not implemented yet
