@@ -48,15 +48,18 @@ ShinzoHub uses coin type 60, the same as Ethereum. The BIP-44 derivation path is
 
 ## Custom modules
 
-ShinzoHub extends the standard Cosmos SDK module set with five custom modules:
+ShinzoHub [registers eight custom Cosmos SDK modules](https://github.com/shinzonetwork/shinzohub/blob/dc1223cce82cb6b5c682601a0f36ec5246c66244/app/app.go) at commit `dc1223c`.
 
 | Module | Path | Purpose |
 | --- | --- | --- |
-| admin | `x/admin/` | Network administration, governance |
-| sourcehub | `x/sourcehub/` | ICA controller, sends messages to SourceHub |
-| host | `x/host/` | Host registration data |
-| generator | `x/generator/` | Generator assertions and registrations |
-| view | `x/view/` | View metadata after registration |
+| admin | `x/admin/` | Maintains the list of accounts authorized to perform admin operations. |
+| sourcehub | `x/sourcehub/` | Controls the interchain account (ICA) that sends policy and access requests to SourceHub. |
+| host | `x/host/` | Registers hosts and stores their identities and connection details. |
+| indexer | `x/indexer/` | Records validator assertions, indexer registrations and payout addresses. |
+| view | `x/view/` | Stores registered view bundles and their metadata. |
+| pool | `x/pool/` | Tracks pools for each view, host membership and pool statistics. |
+| querybalance | `x/querybalance/` | Tracks the funds each account has available to pay for queries. |
+| settlement | `x/settlement/` | Applies query charges and earnings by epoch and processes payout claims. |
 
 These run alongside the standard Cosmos SDK modules (auth, bank, staking, mint, distribution, slashing, gov, etc.) and the EVM/ERC20 modules.
 
