@@ -1,6 +1,6 @@
 +++
 title = "ShinzoHub"
-description = "The ShinzoHub coordination chain: its Cosmos SDK modules and precompiles, the SHNZ token, and the chain IDs for each environment."
+description = "The ShinzoHub coordination chain: supported EVM transaction types, Cosmos SDK modules and precompiles, the SHNZ token, and chain IDs."
 +++
 
 ShinzoHub is the coordination chain of the Shinzo network. It is a Cosmos SDK chain with an integrated EVM, running CometBFT consensus. Views, Hosts, Generators, and the economic layer all live here.
@@ -25,13 +25,26 @@ ShinzoHub does not store or serve blockchain data. It is only a coordination lay
 | Testnet | 91273001 | Live |
 | Mainnet | Not assigned | In development |
 
-### Running a ShinzoHub node
+## EVM compatibility
 
-On ShinzoHub's `develop` branch, the Cosmos chain ID must be a nonzero unsigned decimal integer and is also used as the EVM chain ID. For example, a testnet node uses `--chain-id 91273001`. A name such as `shinzo-testnet-1` is invalid and prevents the node from starting. When no explicit chain ID is supplied, the node reads it from `config/genesis.json` under its home directory.
+ShinzoHub uses `evmtypes.DefaultChainConfig` from cosmos/evm v0.4.1, which activates Prague from genesis. The following Ethereum transaction types are supported when submitting transactions to ShinzoHub:
 
-If you set a nonzero `evm-chain-id` in `app.toml`, it must match that numeric chain ID. For testnet, use `91273001`, or remove the setting so the node derives it. A conflicting value prevents startup.
+- **`0x0` — Legacy:** requires an EIP-155 replay-protected signature.
+- **`0x1` — Access list (EIP-2930):** includes an access list of addresses and storage keys.
+- **`0x2` — Dynamic fee (EIP-1559):** specifies a maximum fee and maximum priority fee per gas.
+- **`0x4` — Set code (EIP-7702):** accepts and applies valid authorizations that delegate an externally owned account (EOA) to contract code.
 
-This requirement applies to operators running the ShinzoHub chain itself. See the implementation on `develop`: [chain ID parsing](https://github.com/shinzonetwork/shinzohub/blob/develop/app/chainid.go) and [node configuration validation](https://github.com/shinzonetwork/shinzohub/blob/develop/cmd/shinzohubd/chainid.go). These validation files are not present on `main`; check the branch or release you are running before applying this guidance.
+**`0x3` — Blob transactions (EIP-4844) are unsupported.** ShinzoHub has no blob data. The transaction path does not explicitly reject this type, so acceptance alone must not be treated as blob support. Do not submit blob transactions to ShinzoHub.
+
+### Replay protection
+
+Unprotected legacy transactions (signed before EIP-155, without a chain ID) are rejected by default: `AllowUnprotectedTxs` is `false` at both the JSON-RPC and chain levels. Sign legacy transactions with EIP-155 replay protection and use the target environment's [chain ID](#chain-ids). Typed transactions also carry a chain ID and must target the correct chain.
+
+### EIP-7702 authorization risk
+
+An EIP-7702 authorization lets the designated contract's code execute in the signing account's context, including moving that account's funds. Delegation persists until replaced or cleared; it is not limited to a single transaction. A valid authorization can be submitted by someone other than the account owner.
+
+Wallets and custodians should treat signing an authorization as granting control over the account: verify the delegate address and code, nonce, and authorization chain ID before signing. An authorization with chain ID `0` can be used across chains that support EIP-7702, even though the enclosing transaction has its own chain ID. See the [EIP-7702 specification and security considerations](https://eips.ethereum.org/EIPS/eip-7702#security-considerations).
 
 ## Token details
 
