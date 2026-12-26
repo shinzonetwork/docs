@@ -230,22 +230,22 @@ If the file is missing, re-run `go get github.com/wasmerio/wasmer-go@v1.0.4` and
 
 The `--target` flag only accepts `local`, `devnet`, or `mainnet`. There is no `testnet` target.
 
-Fix: use `--target devnet`:
+Fix: use `--target devnet` with the [testnet EVM HTTP endpoint](/reference/tools/#testnet-endpoints):
 
 ```shell
-viewkit view deploy my-view --target devnet --rpc http://34.29.171.79:8545/
+viewkit view deploy my-view --target devnet --rpc http://testnet.shinzo.network:8545/
 ```
 
-`mainnet` is not yet supported and will return an error.
+The `devnet` target name is historical; the `--rpc` URL selects the network, so this example deploys to the public testnet. `mainnet` is not yet supported and will return an error.
 
 ### `--rpc is required when --target is devnet`
 
-Devnet deployments require an RPC endpoint.
+Deployments with `--target devnet` require an RPC endpoint.
 
 Fix: add the `--rpc` flag:
 
 ```shell
-viewkit view deploy my-view --target devnet --rpc http://34.29.171.79:8545/
+viewkit view deploy my-view --target devnet --rpc http://testnet.shinzo.network:8545/
 ```
 
 ### `either --path or --url must be provided`
