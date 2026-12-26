@@ -14,6 +14,20 @@ The build output directory is `public/` (gets set through the `pages_build_outpu
 
 ## Scripts
 
+### precompile-events.cjs
+
+Regenerate the EVM event table in the [ShinzoHub reference](../content/reference/components/shinzohub/index.md) from a ShinzoHub checkout. Use the revision linked above the table. When updating the revision, also update the ABI links and check the network settings separately.
+
+Run from the docs root with Node.js and npm. The temporary directory keeps the Keccak dependency separate from the site build.
+
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --ignore-scripts @noble/hashes@1.4.0
+NODE_PATH="$deps/node_modules" node scripts/precompile-events.cjs /path/to/shinzohub
+```
+
+Replace the Markdown table under **Event names** with the command output.
+
 ### build.sh
 
 Runs a production build:
