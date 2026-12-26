@@ -39,10 +39,13 @@ This requirement applies to operators running the ShinzoHub chain itself. See th
 | --- | --- |
 | Base denomination | ushinzo |
 | Display denomination | SHNZ |
+| Native SHNZ ERC-20 address (testnet) | `0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE` |
 | Decimals | 18 |
 | Bech32 prefix | shinzo |
 | Coin type | 60 (Ethereum-compatible) |
 | Key algorithm | eth_secp256k1 |
+
+On testnet, the `x/erc20` module pairs `ushinzo` with the native token address defined by [ERC-7528](https://eips.ethereum.org/EIPS/eip-7528). Transferring SHNZ through this precompile emits an ERC-20 `Transfer` event. Sending SHNZ with the Cosmos bank module's `MsgSend` does not emit that event.
 
 ShinzoHub uses coin type 60, the same as Ethereum. The BIP-44 derivation path is `m/44'/60'/0'/0/0`. A MetaMask private key produces the same underlying address on both chains. The hex address (`0x742d...`) and bech32 address (`shinzo1ws69...`) are just different encodings of the same public key.
 
