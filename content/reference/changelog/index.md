@@ -9,6 +9,55 @@ page_template = "changelog.html"
 
 Track what's new across the Shinzo developer platform: network releases, SDK changes, tooling updates and documentation improvements.
 
+## Dec 21, 2026 {% raw %}{#12-21-2026}{% endraw %}
+
+Shinzo `v0.8.2` adds Generator support for Solana, extends Host support for TRON to full mode, and includes improvements to indexing reliability, event filtering, and client deployments.
+
+### 🐳 Upgrade to v0.8.2
+
+#### Generator client: choose your chain
+
+Use the image that matches the chain you are indexing. Ethereum and BNB Smart Chain both use the EVM image.
+
+**EVM (Ethereum and BNB Smart Chain)**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:evm-v0.8.2
+```
+
+**Bitcoin**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:bitcoin-v0.8.2
+```
+
+**TRON**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:tron-v0.8.2
+```
+
+**Solana**
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-generator-client:solana-v0.8.2
+```
+
+#### Host client
+
+```shell
+docker pull ghcr.io/shinzonetwork/shinzo-host-client:multichain-v0.8.2
+```
+
+### 💡 Improvements
+
+- {{<tag name="Generator" />}} Added Solana integration with a dedicated Generator image, expanding Shinzo's multi-chain indexing capabilities. ([PR #494](https://github.com/shinzonetwork/shinzo-generator-client/pull/494))
+- {{<tag name="Generator" />}} Improved block signature write reliability by automatically retrying writes when a database conflict occurs. ([PR #581](https://github.com/shinzonetwork/shinzo-generator-client/pull/581))
+- {{<tag name="Generator" />}} Updated the Solana Go SDK to `v1.27.0` and gRPC to `v1.86.0`. ([PR #584](https://github.com/shinzonetwork/shinzo-generator-client/pull/584)) ([PR #583](https://github.com/shinzonetwork/shinzo-generator-client/pull/583))
+- {{<tag name="Host" />}} Added full-mode support for TRON, allowing Hosts to serve TRON blockchain data beyond the previously supported tokens mode. ([PR #555](https://github.com/shinzonetwork/shinzo-host-client/pull/555))
+- {{<tag name="Host" />}} Improved TRON event filtering to correctly match addresses and internal transfers. ([PR #556](https://github.com/shinzonetwork/shinzo-host-client/pull/556))
+- {{<tag name="Host" />}} Updated the release build process to compile the Host binary on Debian 12. ([PR #557](https://github.com/shinzonetwork/shinzo-host-client/pull/557))
+
 ## Dec 11, 2026 {% raw %}{#12-11-2026}{% endraw %}
 
 Shinzo `v0.8.1` improves the node registration experience, includes fixes for indexing reliability and Host deployments.
@@ -46,7 +95,7 @@ docker pull ghcr.io/shinzonetwork/shinzo-host-client:multichain-v0.8.1
 ### 💡 Improvements
 
 - {{<tag name="Generator" />}} Unified the release workflow under a single version tag for EVM, Bitcoin, and TRON, simplifying release management across supported chains. ([PR #567](https://github.com/shinzonetwork/shinzo-generator-client/pull/567)) ([PR #568](https://github.com/shinzonetwork/shinzo-generator-client/pull/568))
-- - {{<tag name="Generator" />}}{{<tag name="Host" />}} Extended tokens-mode support to TRON, enabling Generators to index finalized blocks with signed token supply and balance readings, and Hosts to verify the resulting data. ([PR #562](https://github.com/shinzonetwork/shinzo-generator-client/pull/562)) ([PR #563](https://github.com/shinzonetwork/shinzo-generator-client/pull/563)) ([PR #564](https://github.com/shinzonetwork/shinzo-generator-client/pull/564)) ([PR #565](https://github.com/shinzonetwork/shinzo-generator-client/pull/565)) ([PR #545](https://github.com/shinzonetwork/shinzo-host-client/pull/545))
+- {{<tag name="Generator" />}}{{<tag name="Host" />}} Extended tokens-mode support to TRON, enabling Generators to index finalized blocks with signed token supply and balance readings, and Hosts to verify the resulting data. ([PR #562](https://github.com/shinzonetwork/shinzo-generator-client/pull/562)) ([PR #563](https://github.com/shinzonetwork/shinzo-generator-client/pull/563)) ([PR #564](https://github.com/shinzonetwork/shinzo-generator-client/pull/564)) ([PR #565](https://github.com/shinzonetwork/shinzo-generator-client/pull/565)) ([PR #545](https://github.com/shinzonetwork/shinzo-host-client/pull/545))
 - {{<tag name="Generator" />}} Fixed a conflict between pruning and block rollback operations, preventing concurrent mutations during chain reorganizations. ([PR #559](https://github.com/shinzonetwork/shinzo-generator-client/pull/559))
 - {{<tag name="Generator" />}}{{<tag name="Host" />}} Node registration now opens the new [Shinzo App](https://app.shinzo.network/) with the node address pre-filled, simplifying the registration process for operators. ([PR #557](https://github.com/shinzonetwork/shinzo-generator-client/pull/557)) ([PR #540](https://github.com/shinzonetwork/shinzo-host-client/pull/540))
 - {{<tag name="Generator" />}}{{<tag name="Host" />}} Updated the `go-ethereum` dependency to `v1.17.11` to incorporate an upstream fix. ([PR #534](https://github.com/shinzonetwork/shinzo-generator-client/pull/534)) ([PR #550](https://github.com/shinzonetwork/shinzo-host-client/pull/550))

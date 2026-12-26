@@ -25,6 +25,14 @@ ShinzoHub does not store or serve blockchain data. It is only a coordination lay
 | Testnet | 91273001 | Live |
 | Mainnet | Not assigned | In development |
 
+### Running a ShinzoHub node
+
+On ShinzoHub's `develop` branch, the Cosmos chain ID must be a nonzero unsigned decimal integer and is also used as the EVM chain ID. For example, a testnet node uses `--chain-id 91273001`. A name such as `shinzo-testnet-1` is invalid and prevents the node from starting. When no explicit chain ID is supplied, the node reads it from `config/genesis.json` under its home directory.
+
+If you set a nonzero `evm-chain-id` in `app.toml`, it must match that numeric chain ID. For testnet, use `91273001`, or remove the setting so the node derives it. A conflicting value prevents startup.
+
+This requirement applies to operators running the ShinzoHub chain itself. See the implementation on `develop`: [chain ID parsing](https://github.com/shinzonetwork/shinzohub/blob/develop/app/chainid.go) and [node configuration validation](https://github.com/shinzonetwork/shinzohub/blob/develop/cmd/shinzohubd/chainid.go). These validation files are not present on `main`; check the branch or release you are running before applying this guidance.
+
 ## Token details
 
 | Property | Value |
@@ -151,14 +159,9 @@ The path from user payment to access grant has four steps:
 
 ## Endpoints
 
-| Service | URL (testnet) |
-| --- | --- |
-| EVM JSON-RPC | `http://testnet.shinzo.network:8545` |
-| CometBFT RPC | `http://testnet.shinzo.network:26657` |
-| REST / LCD | `http://testnet.shinzo.network:1317` |
-| gRPC | port 9090 |
+See the [testnet endpoints](/reference/tools/#testnet-endpoints) and [devnet endpoints](/reference/tools/#devnet-endpoints) tables in Tools for EVM JSON-RPC (HTTP and WebSocket), CometBFT RPC, REST / LCD, gRPC, and the availability of an Explorer and faucet for each network. Connection schemes and ports are maintained there.
 
-Testnet EVM transactions currently support zero gas fees; see [Testnet network parameters](#testnet-network-parameters) for fees, block timing, consensus limits, and verification commands. For testnet SHNZ to transfer or use in applications, use the [faucet](https://faucet.shinzo.network/). To browse on-chain activity, use the [Explorer](https://explorer.shinzo.network/). See [Tools](/reference/tools/) for the full list of web interfaces and endpoints.
+Testnet EVM transactions currently support zero gas fees. See [Testnet network parameters](#testnet-network-parameters) for fee settings, block limits and verification commands.
 
 ## Testnet network parameters
 
@@ -226,52 +229,26 @@ Divide the elapsed seconds between the returned timestamps by 100 to get the mea
 
 ## Local ShinzoHub nodes
 
-When configuring a local node with `scripts/test_node.sh` or `scripts/ica/start_shinzohub_node.sh` in the [ShinzoHub repository](https://github.com/shinzonetwork/shinzohub), ensure the scripts apply the timeout and genesis settings below.
-
-### Configure block time
-
-Match the `timeout_commit` key independently of its existing value. Matching a hardcoded `5s` value will not update a configuration initialized with the CometBFT v0.38.19 default of `1s`. Use this GNU sed command (Linux) for the timeout update in each script:
-
-```shell
-sed -i -e 's/^timeout_commit = .*/timeout_commit = "'"$BLOCK_TIME"'"/' "$HOME_DIR/config/config.toml"
-```
-
-This matches the key independently of its previous value. `scripts/test_node.sh` defaults `BLOCK_TIME` to `5s`; the ICA script defaults it to `1s`. Pass `BLOCK_TIME=500ms` explicitly when testing a half-second local target.
-
-### Set the genesis block limits
-
-In each script's genesis initialization, set `max_gas` at the Cosmos SDK v0.53 path:
-
-```shell
-update_test_genesis '.consensus["params"]["block"]["max_gas"]="10000000000"'
-```
-
-Keep the adjacent `max_bytes` update at `104857600` (100 MiB). Cosmos SDK v0.53 reads these genesis limits from `.consensus.params.block`. Writing `.consensus_params.block.max_gas` leaves the effective value unchanged, potentially at `-1` (unlimited).
-
-These are fresh-genesis settings. Editing genesis does not update an existing chain's consensus parameters. Do not reset a public node to apply them; coordinate any live consensus-parameter change with the network operators.
-
-### Verify a fresh local node
-
-With these settings applied, run from the ShinzoHub repository using a disposable node home. `CLEAN=true` deletes that home and regenerates development keys and chain state; never point it at a production or funded node.
+From the [ShinzoHub repository](https://github.com/shinzonetwork/shinzohub), start a local node with a 500 ms commit timeout target. Use a disposable node home because `CLEAN=true` deletes its contents.
 
 ```shell
 CHAIN_ID=91273003 HOME_DIR="$HOME/.shinzohub-parameters-test" \
   BLOCK_TIME=500ms CLEAN=true bash scripts/test_node.sh
 ```
 
-In another terminal:
+In another terminal, check the configured timeout, genesis limits and running node’s block limits.
 
 ```shell
 NODE_HOME="$HOME/.shinzohub-parameters-test"
 grep '^timeout_commit = ' "$NODE_HOME/config/config.toml"
-jq -e '.consensus.params.block |
-  .max_gas == "10000000000" and .max_bytes == "104857600"' \
-  "$NODE_HOME/config/genesis.json"
+jq '.consensus.params.block' "$NODE_HOME/config/genesis.json"
 curl -fsS http://localhost:26657/consensus_params |
   jq '.result | {block_height, block: .consensus_params.block}'
 ```
 
-Expect `timeout_commit = "500ms"`, a successful `jq` check, and the same limits from the running node. Use the [block timestamp measurement](#measure-block-time) with the local RPC to verify the observed interval. Approximately 0.5-second blocks are the local test target, not a guarantee under load. Repeat with the ICA script in its configured ICA development environment.
+Check that `timeout_commit` is `500ms`. If the initial value differs from `5s`, the scripts can leave it unchanged. To [measure block time](#measure-block-time), use `http://localhost:26657` as `COMET_RPC`.
+
+Both `scripts/test_node.sh` and `scripts/ica/start_shinzohub_node.sh` can leave `max_gas` at `-1` (unlimited) instead of the intended `10000000000`. [ShinzoHub issue #117](https://github.com/shinzonetwork/shinzohub/issues/117) tracks the genesis configuration bug.
 
 <!--
 ## What is not implemented yet
