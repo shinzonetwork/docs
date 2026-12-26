@@ -48,19 +48,65 @@ ShinzoHub uses coin type 60, the same as Ethereum. The BIP-44 derivation path is
 
 ## Custom modules
 
-ShinzoHub extends the standard Cosmos SDK module set with five custom modules:
+ShinzoHub extends the standard Cosmos SDK module set with custom modules including the following on `develop`:
 
 | Module | Path | Purpose |
 | --- | --- | --- |
 | admin | `x/admin/` | Network administration, governance |
 | sourcehub | `x/sourcehub/` | ICA controller, sends messages to SourceHub |
 | host | `x/host/` | Host registration data |
-| generator | `x/generator/` | Generator assertions and registrations |
+| indexer | `x/indexer/` | Indexer assertions, payouts, and revocations |
+| settlement | `x/settlement/` | Epoch accounting and balance claims |
 | view | `x/view/` | View metadata after registration |
 
 These run alongside the standard Cosmos SDK modules (auth, bank, staking, mint, distribution, slashing, gov, etc.) and the EVM/ERC20 modules.
 
 Some older docs reference "Access Module" and "Registry Module." These do not exist. The registries are EVM precompiles, and access control lives on SourceHub.
+
+## Transaction types referenced
+
+These are the custom Cosmos SDK `Msg` RPCs on ShinzoHub’s `develop` branch. Check your release before sending a transaction. For example, the [SourceHub service on main](https://github.com/shinzonetwork/shinzohub/blob/main/proto/shinzonetwork/sourcehub/v1/tx.proto) omits `DeleteStreamAccess`.
+
+Use the package and request type to construct the Cosmos type URL. For example, the RPC `shinzonetwork.indexer.v1.Msg/AddIndexerAssertion` takes `/shinzonetwork.indexer.v1.MsgIndexerAssertion`.
+
+### SourceHub transactions
+
+[`shinzonetwork.sourcehub.v1`](https://github.com/shinzonetwork/shinzohub/blob/develop/proto/shinzonetwork/sourcehub/v1/tx.proto) RPCs are **admin-only**. The `signer` must be a ShinzoHub admin.
+
+| RPC | Request type | Request fields | Purpose |
+| --- | --- | --- | --- |
+| `RegisterSourcehubICA` | `MsgRegisterSourcehubICA` | `signer` (string), `controller_connection_id` (string), `host_connection_id` (string) | Register ShinzoHub’s interchain account (ICA) on SourceHub using both IBC connection IDs. |
+| `RegisterShinzoPolicy` | `MsgRegisterShinzoPolicy` | `signer` (string) | Register Shinzo’s access control policy on SourceHub. |
+| `RegisterShinzoObjects` | `MsgRegisterShinzoObjects` | `signer` (string), `resources` (repeated string) | Register the listed primitive objects under the policy. |
+| `RequestStreamAccess` | `MsgRequestStreamAccess` | `signer` (string), `resource` (Resource), `stream_id` (string), `did` (string), `expiration` (uint64) | Add the DID as a subscriber to the stream. |
+| `DeleteStreamAccess` | `MsgDeleteStreamAccess` | `signer` (string), `resource` (Resource), `stream_id` (string), `did` (string) | Remove the DID from the stream’s subscribers. |
+
+For both access RPCs, `resource` selects `RESOURCE_PRIMITIVE` (0) or `RESOURCE_VIEW` (1). The [request handler](https://github.com/shinzonetwork/shinzohub/blob/develop/x/sourcehub/keeper/msg_server_request_stream_access.go) ignores `expiration`. Use `DeleteStreamAccess` to revoke access.
+
+### Indexer transactions
+
+[`shinzonetwork.indexer.v1`](https://github.com/shinzonetwork/shinzohub/blob/develop/proto/shinzonetwork/indexer/v1/tx.proto) RPCs are **admin-only**. The `signer` must be a ShinzoHub admin.
+
+| RPC | Request type | Request fields | Purpose |
+| --- | --- | --- | --- |
+| `AddIndexerAssertion` | `MsgIndexerAssertion` | `signer` (string), `source_chain` (string), `source_chain_id` (uint64), `validator_pubkey` (bytes), `assertion_authority` (bytes), `nonce` (uint64), `chain_specific` (bytes), `operator_address` (string), `payout_address` (string) | Create or update the validator’s indexer assertion. |
+| `SetPayout` | `MsgSetPayout` | `signer` (string), `source_chain_id` (uint64), `validator_pubkey` (bytes), `payout_address` (string), `nonce` (uint64) | Change the indexer’s payout address. |
+| `RevokeIndexer` | `MsgRevokeIndexer` | `signer` (string), `source_chain_id` (uint64), `validator_pubkey` (bytes), `nonce` (uint64) | Revoke the indexer identified by source chain ID and validator public key. |
+
+### Settlement transactions
+
+[`shinzonetwork.settlement.v1`](https://github.com/shinzonetwork/shinzohub/blob/develop/proto/shinzonetwork/settlement/v1/tx.proto) uses the signer shown for each RPC. The [settlement handler](https://github.com/shinzonetwork/shinzohub/blob/develop/x/settlement/keeper/msg_server.go) does not require admin privileges.
+
+| RPC | Request type | Request fields | Caller | Purpose |
+| --- | --- | --- | --- | --- |
+| `Claim` | `MsgClaim` | `claimer` (string), `amount` (string) | Balance owner (`claimer`) | Transfer a positive integer amount from the signer’s pending settlement balance to their wallet. |
+| `AccountSettle` | `MsgAccountSettle` | `submitter` (string), `epoch` (uint64), `payments` (repeated SettlePayment), `debits` (repeated SettleDebit), `pools` (repeated PoolUpdate) | Any account signing as `submitter` | Queue host and indexer credits and query balance debits for the current epoch. Update pool statistics immediately. |
+
+Each entry in `MsgAccountSettle` has the following fields.
+
+- `SettlePayment` contains `did` (string), `amount` (string).
+- `SettleDebit` contains `address` (string), `amount` (string).
+- `PoolUpdate` contains `pool_address` (string), `price` (string), `utilization` (uint64), `rewards` (string), `number_of_queries` (uint64).
 
 ## Precompiles
 
@@ -109,8 +155,8 @@ Key files: `app/precompiles/hostregistry/methods.go`
 
 Generators cannot self-register. They must complete an assertion first:
 
-1. On the current testnet, the assertion is submitted to ShinzoHub as a `MsgGeneratorAssertion` message signed by an admin key. No outpost contract or relayer is involved.
-1. ShinzoHub's Generator module stores the assertion.
+1. On the current testnet, the assertion is submitted to ShinzoHub as a `MsgIndexerAssertion` message signed by an admin key. No outpost contract or relayer is involved.
+1. ShinzoHub's indexer module stores the assertion.
 1. Operator calls `register()`, registry verifies stored assertion, derives DID/PID, sends ICA to SourceHub.
 
 The planned flow uses an outpost contract on the source chain and a relayer to deliver the assertion to ShinzoHub. See [Outpost](../outpost#validator-assertions) for the full planned design.
@@ -153,7 +199,7 @@ Key file: `x/sourcehub/keeper/keeper.go`
 The path from user payment to access grant has four steps:
 
 1. User calls `payment()` on the outpost contract on the source chain, sending the chain's native currency. Contract stores receipt, emits `PaymentCreated`.
-1. EVM relayer subscribes to `PaymentCreated`, builds `MsgRequestStreamAccess`, broadcasts to ShinzoHub.
+1. EVM relayer subscribes to `PaymentCreated`, builds `MsgRequestStreamAccess`, and broadcasts the admin-signed transaction to ShinzoHub.
 1. ShinzoHub handler builds `MsgDirectPolicyCmd` with `SetRelationshipCmd`, sends via ICA. Grants user's DID read access on SourceHub.
 1. ShinzoHub emits `AccessRequestSuccess` event.
 
