@@ -10,7 +10,7 @@ Use the Explorer in the [testnet endpoints](#testnet-endpoints) table to browse 
 
 ## Faucet
 
-Use the faucet in the [testnet endpoints](#testnet-endpoints) table to claim testnet SHNZ for transaction fees.
+Use the faucet in the [testnet endpoints](#testnet-endpoints) table to claim testnet SHNZ for transfers or applications. Testnet EVM transactions currently support [zero gas fees](/reference/components/shinzohub/#fees).
 
 ## Developer tools
 

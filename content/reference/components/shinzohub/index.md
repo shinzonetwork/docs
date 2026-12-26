@@ -161,6 +161,95 @@ The path from user payment to access grant has four steps:
 
 See the [testnet endpoints](/reference/tools/#testnet-endpoints) and [devnet endpoints](/reference/tools/#devnet-endpoints) tables in Tools for EVM JSON-RPC (HTTP and WebSocket), CometBFT RPC, REST / LCD, gRPC, and the availability of an Explorer and faucet for each network. Connection schemes and ports are maintained there.
 
+Testnet EVM transactions currently support zero gas fees. See [Testnet network parameters](#testnet-network-parameters) for fee settings, block limits and verification commands.
+
+## Testnet network parameters
+
+The public testnet chain ID is `91273001`. Use the commands below to query its current settings; connection details are listed under [Endpoints](#endpoints).
+
+### Fees
+
+- `no_base_fee`: `true`.
+- `base_fee`: `0`.
+- `min_gas_price`: `0`.
+- `min_gas_multiplier`: `0.5`.
+- `eth_gasPrice`: `0x0`.
+- `eth_maxPriorityFeePerGas`: `0x0`.
+
+EVM transactions can currently use zero gas fees. Integrations should accept a zero RPC fee estimate instead of replacing it with an Ethereum gas-price floor or treating it as a missing value. Estimate gas normally: zero fees do not remove execution limits. Transfers of SHNZ still require the amount being transferred, and a wallet or client that chooses a nonzero gas price can still pay fees.
+
+`min_gas_price` above is the on-chain fee-market parameter. A node's local Cosmos transaction admission setting, `minimum-gas-prices`, is separate and must be checked by its operator. Do not infer that setting from the EVM fee RPCs.
+
+The fee-market `min_gas_multiplier` sets the minimum fraction of a transaction's gas limit charged to its sender. A value of `0.5` means at least half of that limit is charged in gas units. It does not make the gas price nonzero. See the [Cosmos EVM parameter definitions](https://pkg.go.dev/github.com/cosmos/evm/x/feemarket/types).
+
+#### Check fee settings
+
+```shell
+LCD=http://testnet.shinzo.network:1317
+EVM_RPC=http://testnet.shinzo.network:8545
+curl -fsS "$LCD/cosmos/evm/feemarket/v1/params" | jq '.params'
+curl -fsS "$EVM_RPC" -H 'Content-Type: application/json' --data \
+  '[{"jsonrpc":"2.0","method":"eth_gasPrice","params":[],"id":1},{"jsonrpc":"2.0","method":"eth_maxPriorityFeePerGas","params":[],"id":2}]'
+```
+
+### Block timing and limits
+
+`timeout_commit` is a node's CometBFT configuration setting, not a guaranteed block interval. Consensus rounds, execution, and network latency affect observed block times. `/consensus_params` exposes block limits, but does not expose `timeout_commit`; check the running node's configuration and any startup overrides to confirm it.
+
+- Target `timeout_commit`: **TBD**.
+- Observed mean block interval: **approximately 1.4 seconds**. Actual intervals vary with network conditions.
+- `max_bytes`: `104857600` bytes (100 MiB).
+- `max_gas`: `10000000000` gas units per block.
+
+#### Check consensus limits
+
+```shell
+COMET_RPC=http://testnet.shinzo.network:26657
+curl -fsS "$COMET_RPC/consensus_params" |
+  jq '.result | {block_height, block: .consensus_params.block}'
+```
+
+Keep the returned height with any recorded limits. `max_gas = -1` means unlimited, not zero. For the deployed timeout, operators must inspect `[consensus].timeout_commit` in their node's `config/config.toml` and any startup overrides; it is not returned by this endpoint.
+
+#### Measure block time
+
+Query two recent block heights and divide their timestamp difference by their height difference. This example selects a 100-block interval from the current chain tip and requires `curl` and `jq`:
+
+```shell
+COMET_RPC=http://testnet.shinzo.network:26657
+LATEST=$(curl -fsS "$COMET_RPC/status" | jq -er '.result.sync_info.latest_block_height')
+EARLIER=$((LATEST - 100))
+for HEIGHT in "$EARLIER" "$LATEST"; do
+  curl -fsS "$COMET_RPC/block?height=$HEIGHT" |
+    jq '.result.block.header | {height, time}'
+done
+```
+
+Divide the elapsed seconds between the returned timestamps by 100 to get the mean block interval. Choose a smaller interval if the node has pruned the earlier block or the chain has fewer than 101 blocks.
+
+## Local ShinzoHub nodes
+
+From the [ShinzoHub repository](https://github.com/shinzonetwork/shinzohub), start a local node with a 500 ms commit timeout target. Use a disposable node home because `CLEAN=true` deletes its contents.
+
+```shell
+CHAIN_ID=91273003 HOME_DIR="$HOME/.shinzohub-parameters-test" \
+  BLOCK_TIME=500ms CLEAN=true bash scripts/test_node.sh
+```
+
+In another terminal, check the configured timeout, genesis limits and running node’s block limits.
+
+```shell
+NODE_HOME="$HOME/.shinzohub-parameters-test"
+grep '^timeout_commit = ' "$NODE_HOME/config/config.toml"
+jq '.consensus.params.block' "$NODE_HOME/config/genesis.json"
+curl -fsS http://localhost:26657/consensus_params |
+  jq '.result | {block_height, block: .consensus_params.block}'
+```
+
+Check that `timeout_commit` is `500ms`. If the initial value differs from `5s`, the scripts can leave it unchanged. To [measure block time](#measure-block-time), use `http://localhost:26657` as `COMET_RPC`.
+
+Both `scripts/test_node.sh` and `scripts/ica/start_shinzohub_node.sh` can leave `max_gas` at `-1` (unlimited) instead of the intended `10000000000`. [ShinzoHub issue #117](https://github.com/shinzonetwork/shinzohub/issues/117) tracks the genesis configuration bug.
+
 <!--
 ## What is not implemented yet
 
