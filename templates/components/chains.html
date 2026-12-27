@@ -11,7 +11,10 @@
       <div class="chain-picker__options">
         {% for option in catalog.chains %}
         {% if option.slug in catalog.published_slugs %}
-        <a href="{% if option.slug == catalog.legacy_chain_slug %}/run/{% else %}/run/{{ option.slug }}/{% endif %}"{% if option.slug == chain.slug %} aria-current="true"{% endif %}>{{ option.name }}</a>
+        <a href="{% if option.slug == catalog.legacy_chain_slug %}/run/{% else %}/run/{{ option.slug }}/{% endif %}"{% if option.slug == chain.slug %} aria-current="true"{% endif %}>
+          {{ option.name }}
+          {% if option.picker_badge %}<span class="chain-picker__badge">{{ option.picker_badge }}</span>{% endif %}
+        </a>
         {% endif %}
         {% endfor %}
       </div>
@@ -38,6 +41,7 @@
     {% if current is starting_with(pat=base) %}
       <div class="chain-menu__group"><h2>Quickstart</h2><div class="chain-menu__links"><a class="{% if current == base %}is-active{% endif %}" href="{{ base }}"{% if current == base %} aria-current="page"{% endif %}>Overview</a></div></div>
       {% for product in ["generator", "host"] %}
+      {% if product == "generator" or chain.host_steps %}
       <div class="chain-menu__group">
         <h2>Run a {{ product | title }}</h2>
         <div class="chain-menu__links">
@@ -60,13 +64,16 @@
           {% endif %}
         </div>
       </div>
+      {% endif %}
       {% endfor %}
+      {% if chain.operations %}
       <div class="chain-menu__group"><h2>Operations</h2><div class="chain-menu__links">
         {% for operation in chain.operations %}
           {% set target = base ~ "operations/" ~ operation.slug ~ "/" %}
           <a class="{% if current == target %}is-active{% endif %}" href="{{ target }}"{% if current == target %} aria-current="page"{% endif %}>{{ operation.title }}</a>
         {% endfor %}
       </div></div>
+      {% endif %}
       {% if chain.reference_steps %}
       <div class="chain-menu__group"><h2>Reference</h2><div class="chain-menu__links">
         {% for item in chain.reference_steps %}

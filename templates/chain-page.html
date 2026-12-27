@@ -30,7 +30,7 @@
     {% else %}
       {{ content_page.content | safe }}
     {% endif %}
-    {% if page.extra.product %}
+    {% if page.extra.product and not chain.hide_setup_steps %}
     <nav class="chain-pagination" aria-label="Setup steps">
       {% set steps = chain.generator_steps %}
       {% if page.extra.product == "host" %}{% set steps = chain.host_steps %}{% endif %}

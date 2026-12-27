@@ -1,5 +1,5 @@
 ## Add a chain record below, then add its slug here when its docs are ready to publish.
-published_slugs = ["ethereum", "bnb", "tron"]
+published_slugs = ["ethereum", "bnb", "tron", "solana"]
 ## Ethereum keeps the original Run infrastructure landing and sidebar.
 legacy_chain_slug = "ethereum"
 
@@ -46,3 +46,15 @@ generator_steps = [{ slug = "prerequisites", title = "Prerequisites" }, { slug =
 host_steps = [{ slug = "prerequisites", title = "Compatibility status" }]
 operations = [{ slug = "add-testnet-to-wallet", title = "Add the testnet to your wallet" }, { slug = "key-and-identity-management", title = "Key & identity management" }, { slug = "troubleshooting", title = "Troubleshooting" }]
 reference_steps = [{ slug = "data-model", title = "Data model & examples" }]
+
+[[chains]]
+slug = "solana"
+name = "Solana"
+picker_badge = "Experimental"
+hide_setup_steps = true
+family = "SVM"
+network = "Mainnet"
+prefix = "Solana__Mainnet"
+status = "Source-reviewed"
+description = "Connect a Generator to Solana Mainnet and verify that it indexes new slots."
+generator_steps = [{ slug = "prerequisites", title = "Prerequisites" }, { slug = "install", title = "Install & configure" }, { slug = "config-reference", title = "Config reference" }, { slug = "register", title = "Register" }]

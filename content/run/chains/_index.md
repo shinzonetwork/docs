@@ -1,6 +1,6 @@
 +++
 title = "Chains"
-description = "Ethereum, BNB Smart Chain, and TRON operator documentation."
+description = "Operator documentation for Ethereum, BNB Smart Chain, TRON, and Solana."
 template = "chains-directory.html"
 page_template = "chain-page.html"
 +++
@@ -8,6 +8,8 @@ page_template = "chain-page.html"
 ## Generator
 
 Choose a chain above to find its node requirements, installation commands, registration requirements, and ingestion checks. BNB means **BNB Smart Chain (BSC)** in these guides, not opBNB.
+
+[Solana Mainnet](@/run/chains/solana/overview.md) currently covers the Generator only.
 
 ## Host
 
