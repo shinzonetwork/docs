@@ -5,7 +5,7 @@ title = "Managed nodes"
 description = "What a managed node provider buys you, what it costs, and what it leaves untouched, compared to running your own execution node."
 +++
 
-There are three ways to feed a Generator client: run an execution node on your own hardware, run one on hardware you rent, or have a managed node provider like QuickNode operate a dedicated node for you. All three are supported, and all three keep the node inside your own infrastructure. The client treats every endpoint the same way: it reads blocks from one JSON-RPC endpoint, signs whatever comes back, and never asks who operates the machine behind it.
+There are three ways to feed a Generator client: run an execution node on your own hardware, run one on hardware you rent, or have a managed node provider like [node101](https://node101.io/en/rpc/ethereum) operate a dedicated node for you. All three are supported, and all three keep the node inside your own infrastructure. The client treats every endpoint the same way: it reads blocks from one JSON-RPC endpoint, signs whatever comes back, and never asks who operates the machine behind it.
 
 What changes between the three is who operates the node and how much of the day-to-day work stays on your plate. What your signature stands behind doesn't move: in all three setups, you vouch for the data your node serves.
 
@@ -29,9 +29,9 @@ Running your own node on your own hardware is the default shape: the Generator s
 
 Running your own node on rented hardware is the same trust with someone else's rack. You hold every key and config file; the node just lives on a VM you pay for. The data you sign still comes from software you control. The [separate-machine deployment](/run/ethereum/generator/security/#separate-machine-deployment) advice on the security page covers the networking.
 
-A managed node provider operates the node for you. They provision a dedicated node for your validator, keep it synced, patched, and online, and hand you an endpoint. You point `GETH_RPC_URL` at that endpoint, put the access token in `GETH_API_KEY`, and name the header to send it in with `GETH_API_KEY_TYPE`. The node is still yours: it's dedicated to your validator, and nobody else reads through it. The [QuickNode setup guide](/run/ethereum/generator/guides/quicknode-setup/) walks through this path end to end.
+A managed node provider operates the node for you. They provision a dedicated node for your validator, keep it synced, patched, and online, and hand you an endpoint. With node101, request a dedicated Ethereum node and confirm its JSON-RPC and WebSocket endpoints and authentication requirements. Point `GETH_RPC_URL` and `GETH_WS_URL` at those endpoints. If authentication uses an API-key header, put the key in `GETH_API_KEY` and the provider-specified header name in `GETH_API_KEY_TYPE`. The node is still yours: it's dedicated to your validator, and nobody else reads through it. Follow the [Generator client install guide](/run/ethereum/generator/install/) to connect the client.
 
-One distinction matters when you pick a provider. Node providers like QuickNode run an actual node for you: you choose the chain and region, they keep it synced and patched, and you get a dedicated endpoint speaking standard JSON-RPC. Other companies sell metered access to shared infrastructure instead, where requests are served through the provider's own API layer and responses can be cached or augmented on the way back. A dedicated node is the expected setup for a Generator. A shared endpoint isn't, because what your signature vouches for is whatever that API layer decides to serve.
+One distinction matters when you pick a provider. Providers like node101 offer dedicated nodes as well as shared RPC plans. Choose a dedicated node speaking standard JSON-RPC, with the provider handling syncing and patching. Shared plans sell metered access to shared infrastructure instead, where requests are served through the provider's own API layer and responses can be cached or augmented on the way back. A dedicated node is the expected setup for a Generator. A shared endpoint isn't, because what your signature vouches for is whatever that API layer decides to serve.
 
 ## What stays the same
 
@@ -59,7 +59,7 @@ Two details worth knowing:
 
 ## The trade in practice
 
-What you get is simplicity. A snap-synced full execution node typically wants over 650 GB of fast SSD storage and at least 16 GB of RAM, before you count the Generator's own needs. The managed path runs on a small VM instead: the QuickNode guide uses about 8 GB of RAM and 30 GB of disk. The [hardware requirements](/run/ethereum/generator/prerequisites#hardware-requirements) table has the full numbers. Syncing, upgrading, and keeping a node online at 3am is the provider's job. Most providers have a free tier for testing, and the QuickNode guide takes you from account to signed blocks in one sitting.
+What you get is simplicity. A snap-synced full execution node typically wants over 650 GB of fast SSD storage and at least 16 GB of RAM, before you count the Generator's own needs. With a dedicated node operated by node101, your VM only needs to run the Generator client. Size it using the [hardware requirements](/run/ethereum/generator/prerequisites#hardware-requirements) table. Syncing, upgrading, and keeping the execution node online at 3am is the provider's job. Confirm dedicated-node pricing and availability with node101 before provisioning.
 
 What you give is the flip side. Your signature rides on the provider's data quality: if they serve something wrong, you sign it, and the attestation counts tell the story. The provider's outage is your outage: if the endpoint goes down, your Generator stops until it's back. And the node's health, sync state, and configuration become the provider's to manage, so you see only what they expose.
 
