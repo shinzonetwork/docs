@@ -12,14 +12,32 @@ task = "register"
 
 ## Prerequisites
 
-You can [run the Generator and verify indexing](@/run/chains/solana/generator/install.md#verify-indexing) before registering. Registration requires an active, bonded validator. The validator establishes your identity and can run separately from the Solana RPC node that supplies your data.
+You can [run the Generator and verify indexing](@/run/chains/solana/generator/install.md#verify-indexing) before registering. The registration app uses your validator details to establish your identity. Your validator and the RPC node that supplies blocks to the Generator can run on different machines. Access to an RPC endpoint alone does not establish validator ownership.
 
-Have your validator details, a browser wallet, and your Generator's public profile ready. The wallet you connect is your operator and payout address.
+Have your validator details, a browser wallet that supports Shinzo Testnet, and your Generator's public profile ready. The connected wallet address receives operator payouts.
+
+## Find your Generator details
+
+On the machine running the Generator, request its registration data.
+
+```bash
+curl -sS http://localhost:8080/registration
+```
+
+Check that `registration.enabled` is `true` and `registration.source_chain` is `solana`. The [registration endpoint](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/pkg/server/registration.go) provides the following fields.
+
+| App field | Field in the JSON response |
+| --- | --- |
+| Node public key | `registration.defra_pk_registration.public_key` |
+| Ownership signature | `registration.defra_pk_registration.signed_pk_message` |
+| Connection string | `registration.connection_string` |
+
+The client derives the connection string from the request and the node’s P2P addresses. If the local response omits it or shows a private address, check `/registration` using your Generator’s public address. Verify that peers can reach the advertised address and P2P port before submitting.
 
 ## Register your Generator
 
-1. Check that your running Generator's registration service is reachable on port `8080`. The public dashboard checks `http://<your-server-ip>:8080/health`. If it cannot reach that endpoint, your node may appear offline even while it is indexing.
-1. Add Shinzo Testnet to your browser wallet. Use these settings for the registration transaction. Keep your Generator connected to Solana Mainnet for indexing.
+1. Check that the dashboard can reach your Generator’s health endpoint. By default, it checks `http://<your-server-ip>:8080/health`. If it cannot reach that endpoint, your node may appear offline even while it is indexing.
+1. Add Shinzo Testnet to your browser wallet. These wallet settings apply to ShinzoHub registration. Leave the Solana RPC URL and `chain.network` unchanged.
 
    | Wallet setting | Value |
    | --- | --- |
@@ -32,15 +50,19 @@ Have your validator details, a browser wallet, and your Generator's public profi
 1. Open the [Shinzo app](https://app.shinzo.network/) and connect your wallet.
 1. Start registration and select **Generator**. The app handles the validator assertion and registration together.
 1. Select **Solana** as the source chain and complete the [validator fields](#validator-fields).
-1. Enter your running Generator's **node public key**, **ownership signature**, and **connection string**. Always use the actual values from your deployment.
+1. Enter the **node public key**, **ownership signature**, and **connection string** from [your running Generator](#find-your-generator-details).
 1. Enter your node's **name**, **website**, **email**, and **social media link**. These details will be public on the [Generators page](https://app.shinzo.network/generators).
 1. Review the details, submit the registration, and follow the signing prompts. Confirm the transaction in your wallet and wait for confirmation on ShinzoHub.
 
 ### Validator fields
 
-Use your Solana validator details for the **validator public keys** and **withdrawal address** fields. Keep these separate from your Generator's node public key and your connected wallet address. Never enter a private key or seed phrase.
+Use the validator information the app requests for Solana. Your Generator’s node public key identifies the running client. Your connected wallet signs the ShinzoHub transaction. Neither serves as proof of your Solana validator identity. Never enter a private key or seed phrase.
 
-If you lack a value, the testnet app offers **If you don't have it, use an example value** for that field. Example values let you continue through the form but do not prove validator ownership. If you're unsure which Solana credentials apply, check with [Shinzo support](https://discord.shinzo.network/).
+If the testnet app offers **If you don't have it, use an example value**, that option applies only to the indicated validator field. Example values do not prove ownership. Always supply your actual Generator details.
+
+{% <admonition type="note"> %}
+**Pending confirmation** — The exact Solana validator eligibility requirements and the values accepted for the validator public keys and withdrawal address still need confirmation. Check with [Shinzo support](https://discord.shinzo.network/) if you are unsure which values to submit.
+{% </admonition> %}
 
 ## Confirm your registration
 

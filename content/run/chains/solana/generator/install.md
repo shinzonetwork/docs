@@ -25,7 +25,7 @@ If mise asks you to trust the project, review [mise.toml](https://github.com/shi
 
 ## Configure the connection
 
-Create a private `.env` file in the new repository root. Run this once on a fresh installation. Back up the keyring secret and the `keys/` directory securely so you can recover the same identity.
+From the `shinzo-solana` directory, run this once for a fresh installation. It creates a private `.env` file with two separate secrets. The keyring secret protects your Generator identity. The schema token controls access to the Generator’s schema endpoint.
 
 ```bash
 (
@@ -40,9 +40,11 @@ EOF
 )
 ```
 
-Replace `<YOUR_SOLANA_MAINNET_RPC_URL>` in `.env` with your endpoint. For header authentication, add `SOLANA_API_KEY` and set `SOLANA_API_KEY_TYPE` to the header name. Add `SOLANA_WS_URL` if you want slot notifications. See the [configuration reference](@/run/chains/solana/generator/config-reference.md) for details.
+Before starting, replace `<YOUR_SOLANA_MAINNET_RPC_URL>` in `.env` with your Solana node’s HTTP JSON-RPC URL. For example, use `http://127.0.0.1:8899` only if your node listens on that address on the same machine. For header authentication, add `SOLANA_API_KEY` and set `SOLANA_API_KEY_TYPE` to the header name. Add `SOLANA_WS_URL` if you want slot notifications. See the [configuration reference](@/run/chains/solana/generator/config-reference.md) for details.
 
 ## Start the Generator
+
+Check the [memory and file descriptor limits](@/run/chains/solana/generator/config-reference.md#resource-limits) before starting. If you need historical data, [set the starting slot](@/run/chains/solana/generator/config-reference.md#starting-slot-and-restarts) before the first run.
 
 ```bash
 mise run solana-start
@@ -55,9 +57,9 @@ The task loads `.env` and runs `./bin/block_poster_solana --config ./config/conf
 In another terminal on the same machine, run this command twice, several seconds apart.
 
 ```bash
-curl -sS http://localhost:8080/health
+curl -sS -H 'Accept: application/json' http://localhost:8080/health
 ```
 
-Once indexing starts, `current_block` should advance and `last_processed` should update. The Solana adapter uses slot numbers, so the values can jump over skipped slots. If progress stalls, check the logs for RPC rate limits, authentication errors, or unavailable history.
+Check that `defradb_connected` is `true`. Once indexing starts, `current_block` shows the slot number and `last_processed` shows when the Generator last processed a block. Both should advance over time. A gap in slot numbers alone does not indicate missing data. If progress stalls, check the logs for RPC rate limits, authentication errors, or unavailable history.
 
-Indexing is independent of [Generator registration](@/run/chains/solana/generator/register.md).
+After the first successful start, [back up your node identity](@/run/chains/solana/generator/register.md#back-up-your-node-identity). You can verify indexing before you [register your Generator](@/run/chains/solana/generator/register.md).

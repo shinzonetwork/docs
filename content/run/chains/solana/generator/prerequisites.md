@@ -12,7 +12,7 @@ task = "prerequisites"
 
 ## Hardware requirements
 
-These figures cover the Generator alone. If you run a Solana RPC node on the same machine, reserve its resources separately.
+Run the Generator alongside your Solana node or on a separate machine that can reach it. These figures cover the Generator alone. If the two share a machine, add the node’s resource requirements to the figures below.
 
 | Resource | Minimum | Recommended |
 | --- | --- | --- |
@@ -25,10 +25,20 @@ The bundled configuration assumes 16 GB of memory. On a smaller machine, lower t
 
 ## RPC access
 
-Use a Solana Mainnet JSON-RPC endpoint from your own node or a provider. It must support `getGenesisHash` for network verification, `getSlot` for the chain tip, and `getBlock` for block data. Check that your provider supports versioned transactions and the history you need.
+The Generator needs access to your Solana Mainnet node’s HTTP JSON-RPC endpoint. If you use a managed endpoint, the provider supplies the raw data. You still run the Generator to process and sign that data with your own node identity.
 
-- **Optional WebSocket endpoint** — Use `slotSubscribe` for slot notifications. Without it, the Generator polls over HTTP.
-- **Optional archive endpoint** — Use an archive RPC endpoint for slots older than the primary node retains.
+Check that the following methods are accessible from the machine running the Generator.
+
+| RPC method | How the Generator uses it |
+| --- | --- |
+| `getGenesisHash` | Checks at startup that the endpoint serves the configured Solana network. |
+| `getSlot` | Finds the latest slot at the requested commitment level. |
+| `getBlock` | Fetches a block by slot, including versioned transactions. |
+
+### Optional endpoints
+
+- **WebSocket** — The Generator can use `slotSubscribe` to learn when to request a block. It still fetches blocks over HTTP. Without WebSocket, it polls over HTTP.
+- **Archive RPC** — Configure this only if you need blocks your primary node has already pruned. An archive endpoint alone does not start a historical backfill. See [starting slot and restarts](@/run/chains/solana/generator/config-reference.md#starting-slot-and-restarts).
 
 ## Software
 

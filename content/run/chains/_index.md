@@ -9,8 +9,6 @@ page_template = "chain-page.html"
 
 Choose a chain above to find its node requirements, installation commands, registration requirements, and ingestion checks. BNB means **BNB Smart Chain (BSC)** in these guides, not opBNB.
 
-[Solana Mainnet](@/run/chains/solana/overview.md) currently covers the Generator only.
-
 ## Host
 
 Use the same multi-chain Host client to serve one or more source chains. Choose a chain for its terminology and connection details. Each guide names the expected schema prefix, Generator connections, and supported client behavior. The Host does not need a source-chain node of its own.

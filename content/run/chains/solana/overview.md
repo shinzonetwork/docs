@@ -2,18 +2,25 @@
 path = "run/solana"
 aliases = ["run/chains/solana/mainnet"]
 title = "Solana Mainnet"
-description = "Run a Shinzo Generator to index Solana Mainnet blocks and store signed documents in DefraDB."
+description = "Run a Generator to publish signed data from your Solana Mainnet node."
 template = "chain-page.html"
 [extra]
 chain = "solana"
+heading = "Solana"
+overview = true
+generator_summary = "Read blocks from your Solana node and publish signed records to the Shinzo network."
+host_summary = "Learn how Hosts serve data from Generators to applications through GraphQL."
+host_cta = "Host setup coming soon"
 +++
 
-The Generator reads blocks by **slot**. Each slot is an opportunity to produce a block, so gaps between block slots can be normal. The Generator fetches blocks over HTTP JSON-RPC and can use WebSocket notifications to learn when a new slot is available.
+## Before you start
 
-## Run a Generator
+Your Solana node supplies blocks over JSON-RPC. The Shinzo Generator converts those blocks and their transactions into structured records, stores them in DefraDB, and signs the data for other nodes to verify.
 
-1. Check the [hardware and RPC prerequisites](@/run/chains/solana/generator/prerequisites.md).
-2. [Build and start the Generator](@/run/chains/solana/generator/install.md) and verify that indexing advances.
-3. Review the [configuration reference](@/run/chains/solana/generator/config-reference.md) to adjust commitment, historical access, or retention.
+Use the [Solana configuration](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/config/config_solana.yaml) to connect the Generator to your node. Check the [hardware and RPC requirements](@/run/chains/solana/generator/prerequisites.md) before installing.
 
-Solana Mainnet supplies the data. [Generator registration](@/run/chains/solana/generator/register.md) takes place separately on ShinzoHub.
+You can [install the Generator and verify indexing](@/run/chains/solana/generator/install.md) before [registering it on ShinzoHub](@/run/chains/solana/generator/register.md).
+
+## Host setup
+
+Solana Host setup instructions are coming soon. For an overview of how Hosts receive and serve data, see the [Host client reference](@/reference/components/host-client/index.md).

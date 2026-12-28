@@ -16,7 +16,11 @@
     {% if page.extra.overview %}
       {% if page.extra.overview_note %}<p class="chain-overview__note">{{ page.extra.overview_note }}</p>{% endif %}
       {% set generator_url = base ~ "generator/prerequisites/" %}
-      {% if chain.host_steps %}{% set host_url = base ~ "host/" ~ chain.host_steps[0].slug ~ "/" %}{% else %}{% set host_url = base ~ "host/prerequisites/" %}{% endif %}
+      {% if chain.host_steps %}
+        {% set host_url = base ~ "host/" ~ chain.host_steps[0].slug ~ "/" %}
+      {% else %}
+        {% set host_url = "#host-setup" %}
+      {% endif %}
       <section class="portal-section" aria-label="Choose your path">
         <h2 class="portal-section__heading">Choose your path</h2>
         <div class="portal-tracks">

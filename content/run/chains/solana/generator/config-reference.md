@@ -22,7 +22,7 @@ chain:
   hub: "testnet.shinzo.network"
 ```
 
-Keep `network` aligned with the source RPC endpoint. The name and network form the collection prefix `Solana__Mainnet`. The `hub` setting identifies the separate ShinzoHub network.
+Keep `network` aligned with the source RPC endpoint. The name and network form the collection prefix `Solana__Mainnet`. The `hub` setting points to ShinzoHub testnet for registration. Keep `network: "Mainnet"` when indexing Solana Mainnet, even when registering on testnet.
 
 ## Solana RPC settings
 
@@ -30,23 +30,32 @@ The following keys belong under `solana`.
 
 | YAML key | Environment variable | Behavior |
 | --- | --- | --- |
-| `rpc_url` | `SOLANA_RPC_URL` | Required HTTP JSON-RPC endpoint. |
+| `rpc_url` | `SOLANA_RPC_URL` | Required HTTP JSON-RPC URL for your Solana node. |
 | `ws_url` | `SOLANA_WS_URL` | Optional `ws://` or `wss://` endpoint for slot notifications. |
 | `api_key` | `SOLANA_API_KEY` | Optional HTTP authentication header value. |
 | `api_key_type` | `SOLANA_API_KEY_TYPE` | Header name. Defaults to `x-api-key` when a key is supplied. |
 | `archive_rpc_url` | `SOLANA_ARCHIVE_RPC_URL` | Optional archive endpoint for backfill below the primary node’s earliest available slot. |
 | `commitment` | `SOLANA_COMMITMENT` | Defaults to `confirmed`. Use `finalized` to wait for finality. Block requests reject `processed`. |
-| `dial_timeout_seconds` | `SOLANA_DIAL_TIMEOUT_SECONDS` | Startup connection timeout, default 10 seconds. |
+| `dial_timeout_seconds` | `SOLANA_DIAL_TIMEOUT_SECONDS` | Connection timeout in seconds. Defaults to 10. |
 | `skip_verify_delay_ms` | `SOLANA_SKIP_VERIFY_DELAY_MS` | Delay between retries before treating a missing slot near the tip as skipped, default 250 ms. |
 
-The client passes `max_supported_transaction_version: 1` to `getBlock` for versioned transactions. It includes block rewards by default. Set `rewards: false` to omit them.
+If you set `SOLANA_API_KEY`, the Generator sends the same header to the primary RPC, archive RPC, and WebSocket endpoints you configure. Only use endpoints you trust with that key.
+
+The YAML setting `max_supported_transaction_version: 1` sets `maxSupportedTransactionVersion` in `getBlock` requests. The Generator requests block rewards by default. Set `rewards: false` to omit them.
+
+## Starting slot and restarts
+
+The Solana adapter uses **slot numbers** for `indexer.start_height`. A slot can pass without a block, so consecutive blocks can have nonconsecutive slot numbers.
+
+- **First start with an empty store** — With `start_height: 0` and `start_buffer: 100`, indexing starts 100 slots behind the latest slot.
+- **Historical indexing** — For an empty store, set `INDEXER_START_HEIGHT` to the first slot you want to fetch. If your node has pruned that history, also set `SOLANA_ARCHIVE_RPC_URL`.
+- **Restart with stored blocks** — The [indexer](https://github.com/shinzonetwork/shinzo-generator-client/blob/main/pkg/indexer/indexer.go) normally resumes at the next slot after the highest stored block. If the gap exceeds `start_buffer`, it skips ahead to the latest slot minus that buffer. Changing `start_height` does not rewind an existing store.
 
 ## Indexing and storage
 
-- `indexer.start_height: 0` selects the chain tip automatically. For historical indexing, use a Solana slot number. Check that the endpoint retains that slot.
 - `indexer.concurrent_blocks: 2` allows two blocks at a time. `indexer.blocks_per_minute: 500` limits the indexing rate.
 - Embedded DefraDB stores data in `./.defra-solana` and identity keys in the sibling `./keys` directory. Supply the keyring secret through `DEFRADB_KEYRING_SECRET`.
-- Pruning retains up to 18,000 blocks. Snapshots use 100 blocks per file and retain 540 files in `./.defra-solana/snapshots`. For bounded retention, keep `snapshot.max_snapshots × snapshot.blocks_per_file` at least as large as `pruner.max_blocks`.
+- The pruning target is 18,000 blocks. Each snapshot covers a range of 100 slots. The Generator keeps up to 540 files in `./.defra-solana/snapshots`. For bounded retention, keep `snapshot.max_snapshots × snapshot.blocks_per_file` at least as large as `pruner.max_blocks`.
 
 ## Resource limits
 
@@ -56,6 +65,10 @@ Check `ulimit -n` before startup. The configured `defradb.p2p.resource_file_desc
 
 ## Ports and schema access
 
-DefraDB uses `localhost:9181`, P2P listens on TCP port `9171`, and the health server uses port `8080`. Keep administrative endpoints private.
+| Default address or port | Purpose |
+| --- | --- |
+| `localhost:9181` | Local DefraDB API. Keep this endpoint private. |
+| TCP `9171` | P2P connections. Peers need to reach the address you advertise. |
+| TCP `8080` | Generator health, registration, and schema requests. The dashboard checks `/health` to determine whether your Generator is online. |
 
 With `SCHEMA_AUTH_MODE=token`, supply one or more comma-separated tokens through `SCHEMA_API_KEYS`. The client ignores schema keys in YAML. Without keys, requests to the schema endpoint return HTTP 503 in token mode.
