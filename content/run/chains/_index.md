@@ -1,6 +1,6 @@
 +++
 title = "Chains"
-description = "Ethereum, BNB Smart Chain, and TRON operator documentation."
+description = "Operator documentation for Ethereum, BNB Smart Chain, TRON, and Solana."
 template = "chains-directory.html"
 page_template = "chain-page.html"
 +++
